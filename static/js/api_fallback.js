@@ -17,7 +17,63 @@
   }
 
   const STORAGE_SCANS_KEY = 'scamshield_static_scans_v1';
-  const STORAGE_COMPLAINTS_KEY = 'scamshield_static_complaints_v1';
+  const STORAGE_COMPLAINTS_KEY = 'scamshield_static_complaints_v2';
+  const STORAGE_USERS_KEY = 'scamshield_static_users_v1';
+  const STORAGE_SESSIONS_KEY = 'scamshield_static_sessions_v1';
+
+  function getStoredUsers() {
+    try {
+      const raw = localStorage.getItem(STORAGE_USERS_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return [
+      { id: 1, username: 'admin', password: 'Admin@1930', full_name: 'System Administrator', role: 'admin', is_active: 1 },
+      { id: 2, username: 'officer', password: 'Officer@1930', full_name: 'Cyber Cell 1930 Officer', role: 'officer', is_active: 1 },
+      { id: 3, username: 'citizen', password: 'Citizen@1930', full_name: 'Kiran Kumar (Citizen)', role: 'citizen', is_active: 1 }
+    ];
+  }
+
+  function saveUsers(users) {
+    try { localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(users)); } catch (e) {}
+  }
+
+  function getStoredSessions() {
+    try {
+      const raw = localStorage.getItem(STORAGE_SESSIONS_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return {};
+  }
+
+  function saveSessions(sessions) {
+    try { localStorage.setItem(STORAGE_SESSIONS_KEY, JSON.stringify(sessions)); } catch (e) {}
+  }
+
+  function getStoredComplaints() {
+    try {
+      const raw = localStorage.getItem(STORAGE_COMPLAINTS_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return [
+      {
+        complaint_id: 1,
+        timestamp: 'Demo Seed',
+        incident_type: 'UPI Payment / QR Scam',
+        complainant_name: 'Kiran Kumar',
+        complainant_phone: '9876543210',
+        victim_bank_wallet: 'SBI / PhonePe',
+        transaction_id_utr: 'UTR490218931204',
+        amount_lost: 18500,
+        suspect_details: '9812345678 (UPI: scammer@okaxis)',
+        incident_narrative: 'Electricity bill cutoff scam via remote app.',
+        status: 'DRAFT_GENERATED'
+      }
+    ];
+  }
+
+  function saveComplaints(list) {
+    try { localStorage.setItem(STORAGE_COMPLAINTS_KEY, JSON.stringify(list)); } catch (e) {}
+  }
 
   const LEGIT_DOMAINS = [
     'gov.in', 'nic.in', 'onlinesbi.sbi', 'sbi.co.in', 'hdfcbank.com',
@@ -106,19 +162,11 @@
   }
 
   function getComplaintCount() {
-    try {
-      return parseInt(localStorage.getItem(STORAGE_COMPLAINTS_KEY) || '0', 10);
-    } catch (e) {
-      return 0;
-    }
+    return getStoredComplaints().length;
   }
 
   function incrementComplaintCount() {
-    const next = getComplaintCount() + 1;
-    try {
-      localStorage.setItem(STORAGE_COMPLAINTS_KEY, String(next));
-    } catch (e) {}
-    return next;
+    return getStoredComplaints().length + 1;
   }
 
   function inspectUrlLocal(rawUrl, lang) {
@@ -547,6 +595,22 @@ Reported Category      : ${payload.incident_type}
       ml: `പരാതി ഡ്രാഫ്റ്റ് തയ്യാറായി. നഷ്ടപ്പെട്ട തുക ${payload.amount_lost} രൂപ. ഉടൻ തന്നെ 1930 ഹെൽപ്പ് ലൈനിൽ വിളിച്ച് UTR നമ്പർ ${payload.transaction_id_utr} നൽകുക.`
     };
 
+    const list = getStoredComplaints();
+    list.unshift({
+      complaint_id: cid,
+      timestamp: new Date().toLocaleString(),
+      incident_type: payload.incident_type,
+      complainant_name: payload.complainant_name,
+      complainant_phone: payload.complainant_phone,
+      victim_bank_wallet: payload.victim_bank_wallet,
+      transaction_id_utr: payload.transaction_id_utr,
+      amount_lost: Number(payload.amount_lost) || 0,
+      suspect_details: payload.suspect_details,
+      incident_narrative: payload.incident_narrative,
+      status: 'DRAFT_GENERATED'
+    });
+    saveComplaints(list);
+
     return {
       complaint_id: cid,
       formal_complaint_text: draft,
@@ -629,6 +693,19 @@ Reported Category      : ${payload.incident_type}
     });
   }
 
+  function resolveSessionUser(init) {
+    const headers = (init && init.headers) || {};
+    const auth = headers['Authorization'] || headers['authorization'] || '';
+    if (!auth.toLowerCase().startsWith('bearer ')) return null;
+    const token = auth.split(' ')[1];
+    const sessions = getStoredSessions();
+    const uid = sessions[token];
+    if (!uid) return null;
+    const user = getStoredUsers().find(u => u.id === uid && u.is_active);
+    if (!user) return null;
+    return { id: user.id, username: user.username, full_name: user.full_name, role: user.role, token };
+  }
+
   const nativeFetch = window.fetch.bind(window);
   window.fetch = async function (input, init) {
     const url = typeof input === 'string' ? input : (input && input.url) || '';
@@ -640,6 +717,111 @@ Reported Category      : ${payload.incident_type}
     let payload = {};
     if (bodyText) {
       try { payload = JSON.parse(bodyText); } catch (e) {}
+    }
+
+    // Auth & RBAC Endpoints (Static Mode)
+    if (url.startsWith('/api/auth/login')) {
+      const user = getStoredUsers().find(
+        u => u.username.toLowerCase() === (payload.username || '').trim().toLowerCase() && u.password === payload.password
+      );
+      if (!user) return jsonResponse({ detail: 'Invalid username or password.' }, 401);
+      if (!user.is_active) return jsonResponse({ detail: 'Account disabled by Administrator.' }, 403);
+      const token = 'static_' + Math.random().toString(36).slice(2) + Date.now();
+      const sessions = getStoredSessions();
+      sessions[token] = user.id;
+      saveSessions(sessions);
+      return jsonResponse({ token, user: { id: user.id, username: user.username, full_name: user.full_name, role: user.role } });
+    }
+    if (url.startsWith('/api/auth/register')) {
+      const users = getStoredUsers();
+      const uname = (payload.username || '').trim();
+      if (uname.length < 3 || (payload.password || '').length < 6) {
+        return jsonResponse({ detail: 'Username min 3 chars and password min 6 chars.' }, 400);
+      }
+      if (users.some(u => u.username.toLowerCase() === uname.toLowerCase())) {
+        return jsonResponse({ detail: `Username '${uname}' already exists.` }, 400);
+      }
+      const nextId = Math.max(...users.map(u => u.id)) + 1;
+      const newUser = { id: nextId, username: uname, password: payload.password, full_name: payload.full_name || uname, role: 'citizen', is_active: 1 };
+      users.push(newUser);
+      saveUsers(users);
+      const token = 'static_' + Math.random().toString(36).slice(2) + Date.now();
+      const sessions = getStoredSessions();
+      sessions[token] = newUser.id;
+      saveSessions(sessions);
+      return jsonResponse({ token, user: { id: newUser.id, username: newUser.username, full_name: newUser.full_name, role: 'citizen' } });
+    }
+    if (url.startsWith('/api/auth/me')) {
+      const u = resolveSessionUser(init);
+      if (!u) return jsonResponse({ detail: 'Unauthorized' }, 401);
+      return jsonResponse({ user: { id: u.id, username: u.username, full_name: u.full_name, role: u.role } });
+    }
+    if (url.startsWith('/api/auth/logout')) {
+      const u = resolveSessionUser(init);
+      if (u) {
+        const sessions = getStoredSessions();
+        delete sessions[u.token];
+        saveSessions(sessions);
+      }
+      return jsonResponse({ status: 'logged_out' });
+    }
+
+    // Require login for protected static API routes
+    const activeUser = resolveSessionUser(init);
+    if (!url.startsWith('/api/tts') && !activeUser) {
+      return jsonResponse({ detail: 'Authentication required.' }, 401);
+    }
+
+    if (url.startsWith('/api/admin/users')) {
+      if (activeUser.role !== 'admin') return jsonResponse({ detail: 'Admin access required.' }, 403);
+      const users = getStoredUsers();
+      const method = (init && init.method || 'GET').toUpperCase();
+      if (method === 'GET') {
+        return jsonResponse({ users: users.map(({ password, ...rest }) => rest) });
+      }
+      if (method === 'POST') {
+        const uname = (payload.username || '').trim();
+        if (uname.length < 3 || (payload.password || '').length < 6) {
+          return jsonResponse({ detail: 'Username min 3 chars and password min 6 chars.' }, 400);
+        }
+        if (users.some(u => u.username.toLowerCase() === uname.toLowerCase())) {
+          return jsonResponse({ detail: `Username '${uname}' already exists.` }, 400);
+        }
+        const nextId = Math.max(...users.map(u => u.id)) + 1;
+        const created = { id: nextId, username: uname, password: payload.password, full_name: payload.full_name || uname, role: payload.role || 'citizen', is_active: 1 };
+        users.push(created);
+        saveUsers(users);
+        const { password, ...safeUser } = created;
+        return jsonResponse({ user: safeUser });
+      }
+      if (method === 'PATCH') {
+        const uid = parseInt(url.split('/').pop(), 10);
+        const idx = users.findIndex(u => u.id === uid);
+        if (idx === -1) return jsonResponse({ detail: 'User not found.' }, 404);
+        if (payload.is_active !== undefined) users[idx].is_active = payload.is_active ? 1 : 0;
+        if (payload.role !== undefined) users[idx].role = payload.role;
+        saveUsers(users);
+        return jsonResponse({ status: 'updated' });
+      }
+    }
+
+    if (url.startsWith('/api/complaints/history')) {
+      if (activeUser.role !== 'officer' && activeUser.role !== 'admin') {
+        return jsonResponse({ detail: 'Officer or Admin access required.' }, 403);
+      }
+      return jsonResponse({ complaints: getStoredComplaints() });
+    }
+    if (/^\/api\/complaints\/\d+\/status/.test(url)) {
+      if (activeUser.role !== 'officer' && activeUser.role !== 'admin') {
+        return jsonResponse({ detail: 'Officer or Admin access required.' }, 403);
+      }
+      const cid = parseInt(url.split('/')[3], 10);
+      const list = getStoredComplaints();
+      const idx = list.findIndex(c => c.complaint_id === cid);
+      if (idx === -1) return jsonResponse({ detail: 'Complaint not found.' }, 404);
+      list[idx].status = payload.status;
+      saveComplaints(list);
+      return jsonResponse({ status: 'updated', complaint_id: cid, new_status: payload.status });
     }
 
     if (url.startsWith('/api/detect/link')) {
@@ -685,13 +867,13 @@ Reported Category      : ${payload.incident_type}
           complaints_generated: getComplaintCount(),
           total_reported_fraud_inr: 0
         },
-        model_performance: {
+        model_performance: (activeUser.role === 'officer' || activeUser.role === 'admin') ? {
           model_name: 'TF-IDF + Multinomial Naive Bayes',
           accuracy: 1.0,
           precision: 1.0,
           recall: 1.0,
           f1_score: 1.0
-        }
+        } : {}
       });
     }
     if (url.startsWith('/api/tts')) {

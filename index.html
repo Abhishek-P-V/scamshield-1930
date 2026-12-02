@@ -10,18 +10,129 @@
   <link
     href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="./static/css/style.css?v=4.6.0">
+  <link rel="stylesheet" href="./static/css/style.css?v=5.0.0">
   <link rel="icon"
     href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛡️</text></svg>">
 </head>
 
 <body>
 
+  <!-- ===================================================================== -->
+  <!-- IBM CARBON LIGHT LOGIN & ROLE-BASED ACCESS PORTAL                     -->
+  <!-- ===================================================================== -->
+  <div id="loginOverlay" class="login-overlay">
+    <div class="login-shell-bar">
+      <div class="logo-group">
+        <div class="ibm-lead-logo">IBM <span class="ibm-tag">Security</span></div>
+        <div class="header-divider"></div>
+        <span style="font-size:0.82rem; font-weight:600; color:var(--cds-text-primary);">ScamShield 1930 &bull; Role-Based Access Portal</span>
+      </div>
+      <span class="badge badge-normal" style="font-size:0.7rem;">CARBON RBAC GATE</span>
+    </div>
+
+    <div class="login-container">
+      <div class="login-card">
+        <!-- Left Column: Access Roles & Quick Demo -->
+        <div class="login-info-pane">
+          <div style="font-size:0.72rem; font-family:var(--font-mono); color:var(--ibm-blue-60); text-transform:uppercase; letter-spacing:0.8px; margin-bottom:6px;">
+            Multilingual Cyber Defense Workbench
+          </div>
+          <h2 style="font-size:1.35rem; font-weight:600; color:var(--cds-text-primary); margin-bottom:10px; line-height:1.25;">
+            Sign in with Role-Based Access Control
+          </h2>
+          <p style="font-size:0.82rem; color:var(--cds-text-secondary); margin-bottom:16px; line-height:1.5;">
+            Access is scoped by cybersecurity role across English, Kannada (ಕನ್ನಡ), and Malayalam (മലയാളം).
+          </p>
+
+          <div style="font-size:0.72rem; font-family:var(--font-mono); color:var(--cds-text-helper); text-transform:uppercase; margin-bottom:8px;">
+            Quick Demo Role Presets (Click to Fill):
+          </div>
+
+          <div class="role-matrix-list">
+            <button type="button" class="role-preset-btn" data-user="citizen" data-pass="Citizen@1930">
+              <div class="role-preset-head">
+                <strong>🧑 Citizen / Fraud Victim</strong>
+                <span class="role-tag citizen">CITIZEN</span>
+              </div>
+              <span>Scan SMS, Links &amp; QR codes, Voice Chat, Draft 1930 Complaint</span>
+            </button>
+
+            <button type="button" class="role-preset-btn" data-user="officer" data-pass="Officer@1930">
+              <div class="role-preset-head">
+                <strong>👮 Cyber Cell 1930 Officer</strong>
+                <span class="role-tag officer">OFFICER</span>
+              </div>
+              <span>All Citizen tools + Triage Complaints, Lien Status &amp; Model Metrics</span>
+            </button>
+
+            <button type="button" class="role-preset-btn" data-user="admin" data-pass="Admin@1930">
+              <div class="role-preset-head">
+                <strong>🛡️ System Administrator</strong>
+                <span class="role-tag admin">ADMIN</span>
+              </div>
+              <span>Full Control + RBAC User Management, Role Assignment &amp; Audit</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Column: Login / Citizen Registration Form -->
+        <div class="login-form-pane">
+          <div class="module-tabs" style="margin-bottom:16px;">
+            <button type="button" id="tabAuthLogin" class="tab-btn active">🔐 Sign In</button>
+            <button type="button" id="tabAuthRegister" class="tab-btn">📝 Citizen Sign Up</button>
+          </div>
+
+          <div id="authErrorBox" class="auth-error-box" style="display:none;"></div>
+
+          <!-- Sign In Form -->
+          <form id="loginForm">
+            <div class="form-group">
+              <label for="loginUsername">Username</label>
+              <input type="text" id="loginUsername" class="form-control" placeholder="e.g. admin, officer, or citizen" required autocomplete="username">
+            </div>
+            <div class="form-group">
+              <label for="loginPassword">Password</label>
+              <div style="display:flex; gap:6px;">
+                <input type="password" id="loginPassword" class="form-control" placeholder="Enter password" required autocomplete="current-password">
+                <button type="button" class="btn-action" id="btnToggleLoginPwd" title="Show/Hide Password" style="padding:0 10px;">👁️</button>
+              </div>
+            </div>
+            <button type="submit" class="btn-action btn-primary" style="width:100%; justify-content:center; padding:11px; margin-top:8px; font-size:0.88rem;">
+              Sign In to Workbench &rarr;
+            </button>
+          </form>
+
+          <!-- Citizen Self-Registration Form -->
+          <form id="registerForm" style="display:none;">
+            <div class="form-group">
+              <label for="regFullName">Full Name</label>
+              <input type="text" id="regFullName" class="form-control" placeholder="e.g. Ananya Rao" required>
+            </div>
+            <div class="form-group">
+              <label for="regUsername">Choose Username</label>
+              <input type="text" id="regUsername" class="form-control" placeholder="Min 3 characters" required autocomplete="username">
+            </div>
+            <div class="form-group">
+              <label for="regPassword">Create Password</label>
+              <input type="password" id="regPassword" class="form-control" placeholder="Min 6 characters" required autocomplete="new-password">
+            </div>
+            <div style="font-size:0.74rem; color:var(--cds-text-helper); margin-bottom:10px; line-height:1.4;">
+              Self-registered accounts receive <strong>CITIZEN</strong> permissions. Officer &amp; Admin roles are provisioned by Administrators.
+            </div>
+            <button type="submit" class="btn-action btn-primary" style="width:100%; justify-content:center; padding:11px; font-size:0.88rem;">
+              Create Citizen Account &amp; Enter &rarr;
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- IBM Shell Header (Light Theme) -->
   <header>
     <div class="logo-group">
       <div class="ibm-lead-logo">
-        <span class="ibm-tag">Security</span>
+        IBM <span class="ibm-tag">Security</span>
       </div>
       <div class="header-divider"></div>
       <div class="header-title">
@@ -41,13 +152,22 @@
       <div class="metric-pill metric-hide-mobile">
         <span>Complaints Drafted: <strong id="metricTotalComplaints" style="color:var(--ibm-blue-60);">0</strong></span>
       </div>
+      <div class="metric-pill" id="userRolePill" style="display:none; background:#edf5ff; border-color:#c9deff;">
+        <span id="userRoleBadge" style="font-weight:600; color:var(--ibm-blue-60);">CITIZEN</span>
+      </div>
       <button class="btn-action" id="btnTogglePhoneView" title="Switch between Desktop and Phone Layout"
         style="padding:6px 10px; font-size:0.76rem;">
         📱 Phone UI
       </button>
+      <button class="btn-action" id="btnOpenAdminModal" style="display:none; padding:6px 10px; font-size:0.76rem;">
+        ⚙️ <span class="btn-label-desktop">Admin RBAC</span><span class="btn-label-mobile">RBAC</span>
+      </button>
       <button class="btn-action" id="btnShowMetricsModal"
-        style="background:var(--ibm-blue-60); color:#fff; border-color:var(--ibm-blue-60);">
+        style="display:none; background:var(--ibm-blue-60); color:#fff; border-color:var(--ibm-blue-60);">
         📊 <span class="btn-label-desktop">Model Benchmarks</span><span class="btn-label-mobile">Stats</span>
+      </button>
+      <button class="btn-action" id="btnLogout" title="Sign Out" style="display:none; padding:6px 10px; font-size:0.76rem; color:var(--cds-support-error); border-color:#ffccd0;">
+        🚪 <span class="btn-label-desktop">Sign Out</span>
       </button>
     </div>
   </header>
@@ -558,6 +678,18 @@
           </div>
         </div>
 
+        <!-- Officer / Admin Case Triage Panel -->
+        <div id="officerComplaintsPanel" class="shap-panel" style="display:none; border-left:3px solid var(--ibm-blue-60); margin-top:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <h3 style="margin:0;">👮 Officer 1930 Complaint Triage</h3>
+            <span class="role-tag officer">OFFICER / ADMIN</span>
+          </div>
+          <p style="font-size:0.74rem; color:var(--cds-text-helper); margin-bottom:8px;">
+            Update citizen NCRP complaint statuses (Banking Lien / FIR / Resolved):
+          </p>
+          <div id="officerComplaintsList" style="max-height:200px; overflow-y:auto;"></div>
+        </div>
+
       </div>
     </section>
 
@@ -620,11 +752,77 @@
     </div>
   </div>
 
+  <!-- Modal: Admin Role-Based Access Control (RBAC) Console -->
+  <div class="modal-overlay" id="adminModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>⚙️ Administrator Role-Based Access Control (RBAC)</h2>
+        <button class="btn-close" id="btnCloseAdminModal">&times;</button>
+      </div>
+      <div>
+        <p style="font-size:0.82rem; color:var(--cds-text-secondary); margin-bottom:12px;">
+          Manage user accounts, provision Cyber Cell Officers, and control active access privileges.
+        </p>
+
+        <!-- Create New User Form -->
+        <form id="adminCreateUserForm" style="background:var(--cds-layer-01); border:1px solid var(--cds-border-subtle); padding:12px; margin-bottom:16px;">
+          <div style="font-size:0.75rem; font-family:var(--font-mono); font-weight:600; margin-bottom:8px; text-transform:uppercase;">
+            + Provision New User Account
+          </div>
+          <div class="form-row-2col" style="display:flex; gap:8px;">
+            <div class="form-group" style="flex:1;">
+              <label>Username</label>
+              <input type="text" id="adminNewUser" class="form-control" placeholder="e.g. officer_blr" required>
+            </div>
+            <div class="form-group" style="flex:1;">
+              <label>Full Name</label>
+              <input type="text" id="adminNewName" class="form-control" placeholder="e.g. Inspector Deepa" required>
+            </div>
+          </div>
+          <div class="form-row-2col" style="display:flex; gap:8px; align-items:flex-end;">
+            <div class="form-group" style="flex:1;">
+              <label>Password</label>
+              <input type="password" id="adminNewPass" class="form-control" placeholder="Min 6 chars" required>
+            </div>
+            <div class="form-group" style="flex:1;">
+              <label>Assigned Role</label>
+              <select id="adminNewRole" class="form-control">
+                <option value="officer">OFFICER (1930 Cyber Cell)</option>
+                <option value="citizen">CITIZEN (Victim / Public)</option>
+                <option value="admin">ADMIN (Full System Access)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <button type="submit" class="btn-action btn-primary" style="padding:9px 14px;">Create User</button>
+            </div>
+          </div>
+          <div id="adminFormMsg" style="font-size:0.76rem; margin-top:4px;"></div>
+        </form>
+
+        <!-- Registered Users Table -->
+        <div style="overflow-x:auto;">
+          <table style="width:100%; border-collapse:collapse; font-size:0.8rem; text-align:left;">
+            <thead>
+              <tr style="background:var(--cds-layer-01); border-bottom:1px solid var(--cds-border-subtle);">
+                <th style="padding:8px 10px;">ID</th>
+                <th style="padding:8px 10px;">Username</th>
+                <th style="padding:8px 10px;">Name</th>
+                <th style="padding:8px 10px;">Role</th>
+                <th style="padding:8px 10px;">Status</th>
+              </tr>
+            </thead>
+            <tbody id="adminUsersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Scripts -->
-  <script src="./static/js/api_fallback.js?v=4.6.0"></script>
-  <script src="./static/js/avatar.js?v=4.6.0"></script>
-  <script src="./static/js/speech.js?v=4.6.0"></script>
-  <script src="./static/js/dashboard.js?v=4.6.0"></script>
+  <script src="./static/js/api_fallback.js?v=5.0.0"></script>
+  <script src="./static/js/avatar.js?v=5.0.0"></script>
+  <script src="./static/js/speech.js?v=5.0.0"></script>
+  <script src="./static/js/dashboard.js?v=5.0.0"></script>
 </body>
 
 </html>

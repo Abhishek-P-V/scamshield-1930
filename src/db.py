@@ -6,13 +6,35 @@ Stores:
 """
 import sqlite3
 import json
-from datetime import datetime
+import hashlib
+import hmac
+import secrets
+from datetime import datetime, timedelta
 from typing import List, Dict, Any, Optional
 from pathlib import Path
 
 import sys
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 from src.config import DB_PATH
+
+VALID_ROLES = {"citizen", "officer", "admin"}
+VALID_COMPLAINT_STATUSES = {"DRAFT_GENERATED", "LIEN_INITIATED", "FIR_REGISTERED", "RESOLVED"}
+
+
+def hash_password(password: str, salt: Optional[str] = None) -> str:
+    salt_hex = salt or secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt_hex), 120000)
+    return f"{salt_hex}${dk.hex()}"
+
+
+def verify_password(password: str, stored_hash: str) -> bool:
+    try:
+        salt_hex, hash_hex = stored_hash.split("$", 1)
+        candidate = hash_password(password, salt=salt_hex).split("$", 1)[1]
+        return hmac.compare_digest(candidate, hash_hex)
+    except Exception:
+        return False
+
 
 def get_connection():
     conn = sqlite3.connect(DB_PATH)
@@ -22,6 +44,30 @@ def get_connection():
 def init_db():
     conn = get_connection()
     cursor = conn.cursor()
+
+    # Users Table (Role-Based Access Control)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL UNIQUE,
+            password_hash TEXT NOT NULL,
+            full_name TEXT NOT NULL,
+            role TEXT NOT NULL DEFAULT 'citizen',
+            is_active INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL
+        )
+    """)
+
+    # Sessions Table
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS sessions (
+            token TEXT PRIMARY KEY,
+            user_id INTEGER NOT NULL,
+            created_at TEXT NOT NULL,
+            expires_at TEXT NOT NULL,
+            FOREIGN KEY (user_id) REFERENCES users(id)
+        )
+    """)
 
     # Scam Scans Table
     cursor.execute("""
@@ -59,6 +105,22 @@ def init_db():
     """)
 
     conn.commit()
+
+    # Seed default RBAC demo accounts if users table is empty
+    cursor.execute("SELECT COUNT(*) FROM users")
+    if cursor.fetchone()[0] == 0:
+        now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        default_users = [
+            ("admin", hash_password("Admin@1930"), "System Administrator", "admin", 1, now_str),
+            ("officer", hash_password("Officer@1930"), "Cyber Cell 1930 Officer", "officer", 1, now_str),
+            ("citizen", hash_password("Citizen@1930"), "Kiran Kumar (Citizen)", "citizen", 1, now_str),
+        ]
+        cursor.executemany(
+            "INSERT INTO users (username, password_hash, full_name, role, is_active, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            default_users,
+        )
+        conn.commit()
+
     conn.close()
 
 def log_scam_scan(
@@ -88,6 +150,22 @@ def log_scam_scan(
     ))
     scan_id = cursor.lastrowid
     conn.commit()
+
+    # Seed default RBAC demo accounts if users table is empty
+    cursor.execute("SELECT COUNT(*) FROM users")
+    if cursor.fetchone()[0] == 0:
+        now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        default_users = [
+            ("admin", hash_password("Admin@1930"), "System Administrator", "admin", 1, now_str),
+            ("officer", hash_password("Officer@1930"), "Cyber Cell 1930 Officer", "officer", 1, now_str),
+            ("citizen", hash_password("Citizen@1930"), "Kiran Kumar (Citizen)", "citizen", 1, now_str),
+        ]
+        cursor.executemany(
+            "INSERT INTO users (username, password_hash, full_name, role, is_active, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            default_users,
+        )
+        conn.commit()
+
     conn.close()
     return scan_id
 
@@ -119,6 +197,22 @@ def log_incident_complaint(
     ))
     complaint_id = cursor.lastrowid
     conn.commit()
+
+    # Seed default RBAC demo accounts if users table is empty
+    cursor.execute("SELECT COUNT(*) FROM users")
+    if cursor.fetchone()[0] == 0:
+        now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        default_users = [
+            ("admin", hash_password("Admin@1930"), "System Administrator", "admin", 1, now_str),
+            ("officer", hash_password("Officer@1930"), "Cyber Cell 1930 Officer", "officer", 1, now_str),
+            ("citizen", hash_password("Citizen@1930"), "Kiran Kumar (Citizen)", "citizen", 1, now_str),
+        ]
+        cursor.executemany(
+            "INSERT INTO users (username, password_hash, full_name, role, is_active, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            default_users,
+        )
+        conn.commit()
+
     conn.close()
     return complaint_id
 
@@ -176,3 +270,153 @@ def get_system_metrics() -> Dict[str, Any]:
         "complaints_generated": total_complaints,
         "total_reported_fraud_inr": total_fraud_val
     }
+
+
+# =============================================================================
+# RBAC User & Session Management Helpers
+# =============================================================================
+
+def get_user_by_username(username: str) -> Optional[Dict[str, Any]]:
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM users WHERE LOWER(username) = LOWER(?)", (username.strip(),))
+    row = cursor.fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+
+def create_user(username: str, password: str, full_name: str, role: str = "citizen") -> Dict[str, Any]:
+    clean_user = username.strip()
+    clean_role = role.strip().lower()
+    if clean_role not in VALID_ROLES:
+        raise ValueError(f"Invalid role '{role}'. Must be one of {sorted(VALID_ROLES)}.")
+    if len(clean_user) < 3 or len(password) < 6:
+        raise ValueError("Username must be at least 3 characters and password at least 6 characters.")
+
+    conn = get_connection()
+    cursor = conn.cursor()
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    try:
+        cursor.execute(
+            "INSERT INTO users (username, password_hash, full_name, role, is_active, created_at) VALUES (?, ?, ?, ?, 1, ?)",
+            (clean_user, hash_password(password), full_name.strip() or clean_user, clean_role, now_str),
+        )
+        uid = cursor.lastrowid
+        conn.commit()
+    except sqlite3.IntegrityError:
+        conn.close()
+        raise ValueError(f"Username '{clean_user}' already exists.")
+    conn.close()
+    return {
+        "id": uid,
+        "username": clean_user,
+        "full_name": full_name.strip() or clean_user,
+        "role": clean_role,
+        "is_active": 1,
+        "created_at": now_str,
+    }
+
+
+def list_users() -> List[Dict[str, Any]]:
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT id, username, full_name, role, is_active, created_at FROM users ORDER BY id ASC")
+    rows = cursor.fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def update_user_status(user_id: int, is_active: bool) -> bool:
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("UPDATE users SET is_active = ? WHERE id = ?", (1 if is_active else 0, user_id))
+    updated = cursor.rowcount > 0
+    conn.commit()
+    conn.close()
+    return updated
+
+
+def update_user_role(user_id: int, role: str) -> bool:
+    clean_role = role.strip().lower()
+    if clean_role not in VALID_ROLES:
+        raise ValueError(f"Invalid role '{role}'.")
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("UPDATE users SET role = ? WHERE id = ?", (clean_role, user_id))
+    updated = cursor.rowcount > 0
+    conn.commit()
+    conn.close()
+    return updated
+
+
+def create_session(user_id: int, ttl_hours: int = 24) -> str:
+    token = secrets.token_urlsafe(32)
+    now = datetime.now()
+    expires = now + timedelta(hours=ttl_hours)
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute(
+        "INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+        (token, user_id, now.strftime("%Y-%m-%d %H:%M:%S"), expires.strftime("%Y-%m-%d %H:%M:%S")),
+    )
+    conn.commit()
+    conn.close()
+    return token
+
+
+def get_session_user(token: str) -> Optional[Dict[str, Any]]:
+    if not token:
+        return None
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute(
+        """
+        SELECT u.id, u.username, u.full_name, u.role, u.is_active, s.expires_at
+        FROM sessions s
+        JOIN users u ON u.id = s.user_id
+        WHERE s.token = ?
+        """,
+        (token,),
+    )
+    row = cursor.fetchone()
+    conn.close()
+    if not row:
+        return None
+    data = dict(row)
+    if not data["is_active"]:
+        return None
+    try:
+        if datetime.strptime(data["expires_at"], "%Y-%m-%d %H:%M:%S") < datetime.now():
+            delete_session(token)
+            return None
+    except Exception:
+        return None
+    return {
+        "id": data["id"],
+        "username": data["username"],
+        "full_name": data["full_name"],
+        "role": data["role"],
+    }
+
+
+def delete_session(token: str) -> None:
+    if not token:
+        return
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM sessions WHERE token = ?", (token,))
+    conn.commit()
+    conn.close()
+
+
+def update_complaint_status(complaint_id: int, status: str) -> bool:
+    clean_status = status.strip().upper()
+    if clean_status not in VALID_COMPLAINT_STATUSES:
+        raise ValueError(f"Invalid complaint status '{status}'. Must be one of {sorted(VALID_COMPLAINT_STATUSES)}.")
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("UPDATE incident_complaints SET status = ? WHERE complaint_id = ?", (clean_status, complaint_id))
+    updated = cursor.rowcount > 0
+    conn.commit()
+    conn.close()
+    return updated

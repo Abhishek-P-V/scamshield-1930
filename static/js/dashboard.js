@@ -7,6 +7,194 @@ document.addEventListener('DOMContentLoaded', () => {
   const avatar = new AIAvatar('avatarSphere', 'avatarStatusLabel');
   let currentLang = 'en';
 
+  // =========================================================================
+  // Role-Based Authentication & Session Management
+  // =========================================================================
+  const TOKEN_KEY = 'scamshield_auth_token';
+  let currentUser = null;
+  let pollingTimer = null;
+
+  function getAuthToken() {
+    return localStorage.getItem(TOKEN_KEY) || '';
+  }
+
+  function setAuthToken(token) {
+    if (token) {
+      localStorage.setItem(TOKEN_KEY, token);
+    } else {
+      localStorage.removeItem(TOKEN_KEY);
+    }
+  }
+
+  async function authFetch(url, options = {}) {
+    const token = getAuthToken();
+    const headers = Object.assign({}, options.headers || {});
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    const res = await fetch(url, Object.assign({}, options, { headers }));
+    if (res.status === 401) {
+      showLoginGate('Session expired or authentication required. Please sign in.');
+      throw new Error('Unauthorized');
+    }
+    return res;
+  }
+
+  function showAuthError(msg) {
+    const box = document.getElementById('authErrorBox');
+    if (!box) return;
+    if (msg) {
+      box.innerText = msg;
+      box.style.display = 'block';
+    } else {
+      box.style.display = 'none';
+    }
+  }
+
+  function showLoginGate(errorMsg = '') {
+    currentUser = null;
+    setAuthToken('');
+    if (pollingTimer) {
+      clearInterval(pollingTimer);
+      pollingTimer = null;
+    }
+    document.getElementById('loginOverlay').style.display = 'flex';
+    document.getElementById('userRolePill').style.display = 'none';
+    document.getElementById('btnOpenAdminModal').style.display = 'none';
+    document.getElementById('btnShowMetricsModal').style.display = 'none';
+    document.getElementById('btnLogout').style.display = 'none';
+    showAuthError(errorMsg);
+  }
+
+  function applyRolePermissions(user) {
+    currentUser = user;
+    document.getElementById('loginOverlay').style.display = 'none';
+    showAuthError('');
+
+    const role = (user.role || 'citizen').toLowerCase();
+    const rolePill = document.getElementById('userRolePill');
+    const roleBadge = document.getElementById('userRoleBadge');
+    rolePill.style.display = 'flex';
+    roleBadge.innerText = `${user.username} (${role.toUpperCase()})`;
+
+    document.getElementById('btnLogout').style.display = 'flex';
+    // Officer & Admin can view ML Benchmarks and Triage 1930 Complaints
+    const canTriage = role === 'officer' || role === 'admin';
+    document.getElementById('btnShowMetricsModal').style.display = canTriage ? 'flex' : 'none';
+    document.getElementById('officerComplaintsPanel').style.display = canTriage ? 'block' : 'none';
+
+    // Only System Admin sees Admin RBAC Console
+    document.getElementById('btnOpenAdminModal').style.display = role === 'admin' ? 'flex' : 'none';
+
+    // Pre-fill citizen name in complaint form if citizen
+    const incName = document.getElementById('incName');
+    if (incName && user.full_name) {
+      incName.value = user.full_name;
+    }
+
+    refreshAuditLog();
+    if (!pollingTimer) {
+      pollingTimer = setInterval(() => {
+        if (currentUser) refreshAuditLog();
+      }, 6000);
+    }
+  }
+
+  // Login / Register Tab Switching
+  const tabAuthLogin = document.getElementById('tabAuthLogin');
+  const tabAuthRegister = document.getElementById('tabAuthRegister');
+  const loginFormEl = document.getElementById('loginForm');
+  const registerFormEl = document.getElementById('registerForm');
+
+  tabAuthLogin.addEventListener('click', () => {
+    tabAuthLogin.classList.add('active');
+    tabAuthRegister.classList.remove('active');
+    loginFormEl.style.display = 'block';
+    registerFormEl.style.display = 'none';
+    showAuthError('');
+  });
+
+  tabAuthRegister.addEventListener('click', () => {
+    tabAuthRegister.classList.add('active');
+    tabAuthLogin.classList.remove('active');
+    registerFormEl.style.display = 'block';
+    loginFormEl.style.display = 'none';
+    showAuthError('');
+  });
+
+  // Demo Role Preset Buttons
+  document.querySelectorAll('.role-preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      tabAuthLogin.click();
+      document.getElementById('loginUsername').value = btn.dataset.user;
+      document.getElementById('loginPassword').value = btn.dataset.pass;
+    });
+  });
+
+  // Password Toggle
+  document.getElementById('btnToggleLoginPwd').addEventListener('click', () => {
+    const pwdInput = document.getElementById('loginPassword');
+    pwdInput.type = pwdInput.type === 'password' ? 'text' : 'password';
+  });
+
+  // Login Submit
+  loginFormEl.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    showAuthError('');
+    const username = document.getElementById('loginUsername').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showAuthError(data.detail || 'Invalid login credentials.');
+        return;
+      }
+      setAuthToken(data.token);
+      applyRolePermissions(data.user);
+    } catch (err) {
+      showAuthError('Unable to reach authentication service.');
+    }
+  });
+
+  // Citizen Register Submit
+  registerFormEl.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    showAuthError('');
+    const full_name = document.getElementById('regFullName').value.trim();
+    const username = document.getElementById('regUsername').value.trim();
+    const password = document.getElementById('regPassword').value;
+    try {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password, full_name })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showAuthError(data.detail || 'Registration failed.');
+        return;
+      }
+      setAuthToken(data.token);
+      applyRolePermissions(data.user);
+    } catch (err) {
+      showAuthError('Unable to reach registration service.');
+    }
+  });
+
+  // Sign Out
+  document.getElementById('btnLogout').addEventListener('click', async () => {
+    try {
+      await authFetch('/api/auth/logout', { method: 'POST' });
+    } catch (e) {}
+    speech.stopSpeaking();
+    showLoginGate('');
+  });
+
   // Quick Prompt definitions per language
   const PROMPTS = {
     en: [
@@ -178,7 +366,7 @@ document.addEventListener('DOMContentLoaded', () => {
     dialogueBox.scrollTop = dialogueBox.scrollHeight;
 
     try {
-      const res = await fetch('/api/assistant/chat', {
+      const res = await authFetch('/api/assistant/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -311,7 +499,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     avatar.setState('analyzing', currentLang);
     try {
-      const res = await fetch('/api/detect/link', {
+      const res = await authFetch('/api/detect/link', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url: url, lang: currentLang })
@@ -476,7 +664,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     avatar.setState('analyzing', currentLang);
     try {
-      const res = await fetch('/api/detect/message', {
+      const res = await authFetch('/api/detect/message', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message_text: text, lang: currentLang })
@@ -599,7 +787,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     avatar.setState('analyzing', currentLang);
     try {
-      const res = await fetch(`/api/detect/qr?lang=${currentLang}`, {
+      const res = await authFetch(`/api/detect/qr?lang=${currentLang}`, {
         method: 'POST',
         body: formData
       });
@@ -639,7 +827,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     try {
-      const res = await fetch('/api/incident/complaint/generate', {
+      const res = await authFetch('/api/incident/complaint/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -667,11 +855,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Refresh Audit History Logs
   async function refreshAuditLog() {
+    if (!currentUser) return;
     try {
-      const scansRes = await fetch('/api/scans/history?limit=10');
+      const scansRes = await authFetch('/api/scans/history?limit=10');
       const scansData = await scansRes.json();
 
-      const metricsRes = await fetch('/api/metrics');
+      const metricsRes = await authFetch('/api/metrics');
       const metricsData = await metricsRes.json();
       const live = metricsData.live_metrics || {};
 
@@ -708,6 +897,60 @@ document.addEventListener('DOMContentLoaded', () => {
       if (scansData.scans.length > 0) {
         renderAuditDetail(scansData.scans[0]);
       }
+
+      // If Officer or Admin, also refresh 1930 Complaint Triage Panel
+      if (currentUser && (currentUser.role === 'officer' || currentUser.role === 'admin')) {
+        await refreshOfficerComplaints();
+      }
+    } catch (e) {
+      if (e.message !== 'Unauthorized') console.error(e);
+    }
+  }
+
+  async function refreshOfficerComplaints() {
+    const listEl = document.getElementById('officerComplaintsList');
+    if (!listEl) return;
+    try {
+      const res = await authFetch('/api/complaints/history?limit=8');
+      if (!res.ok) return;
+      const data = await res.json();
+      listEl.innerHTML = '';
+      (data.complaints || []).forEach(c => {
+        const card = document.createElement('div');
+        card.className = 'officer-complaint-card';
+        card.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <strong>#${c.complaint_id} &bull; ${escapeHtml(c.complainant_name)}</strong>
+            <span style="font-family:var(--font-mono); color:var(--cds-support-error); font-weight:600;">INR ${c.amount_lost}</span>
+          </div>
+          <div style="font-size:0.72rem; color:var(--cds-text-secondary); margin-bottom:6px;">
+            ${escapeHtml(c.incident_type)} &bull; UTR: <code>${escapeHtml(c.transaction_id_utr)}</code>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <span style="font-size:0.7rem; color:var(--cds-text-helper); font-family:var(--font-mono);">STATUS:</span>
+            <select class="form-control triage-select" data-cid="${c.complaint_id}" style="padding:3px 6px; font-size:0.72rem; flex:1;">
+              <option value="DRAFT_GENERATED" ${c.status === 'DRAFT_GENERATED' ? 'selected' : ''}>DRAFT_GENERATED</option>
+              <option value="LIEN_INITIATED" ${c.status === 'LIEN_INITIATED' ? 'selected' : ''}>LIEN_INITIATED</option>
+              <option value="FIR_REGISTERED" ${c.status === 'FIR_REGISTERED' ? 'selected' : ''}>FIR_REGISTERED</option>
+              <option value="RESOLVED" ${c.status === 'RESOLVED' ? 'selected' : ''}>RESOLVED</option>
+            </select>
+          </div>
+        `;
+        const select = card.querySelector('.triage-select');
+        select.addEventListener('change', async () => {
+          try {
+            const up = await authFetch(`/api/complaints/${c.complaint_id}/status`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ status: select.value })
+            });
+            if (!up.ok) alert('Unable to update complaint status.');
+          } catch (err) {
+            console.error(err);
+          }
+        });
+        listEl.appendChild(card);
+      });
     } catch (e) {
       console.error(e);
     }
@@ -729,11 +972,11 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Model Evaluation Modal
+  // Model Evaluation Modal (Officer & Admin)
   const modal = document.getElementById('metricsModal');
   document.getElementById('btnShowMetricsModal').addEventListener('click', async () => {
     try {
-      const res = await fetch('/api/metrics');
+      const res = await authFetch('/api/metrics');
       const data = await res.json();
       const perf = data.model_performance || {};
 
@@ -755,6 +998,101 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('btnCloseMetricsModal').addEventListener('click', () => {
     modal.style.display = 'none';
+  });
+
+  // Admin RBAC User Management Modal
+  const adminModal = document.getElementById('adminModal');
+  document.getElementById('btnOpenAdminModal').addEventListener('click', async () => {
+    await loadAdminUsers();
+    adminModal.style.display = 'flex';
+  });
+
+  document.getElementById('btnCloseAdminModal').addEventListener('click', () => {
+    adminModal.style.display = 'none';
+  });
+
+  async function loadAdminUsers() {
+    const tbody = document.getElementById('adminUsersTableBody');
+    if (!tbody) return;
+    try {
+      const res = await authFetch('/api/admin/users');
+      if (!res.ok) return;
+      const data = await res.json();
+      tbody.innerHTML = '';
+      (data.users || []).forEach(u => {
+        const tr = document.createElement('tr');
+        tr.style.borderBottom = '1px solid var(--cds-border-subtle)';
+        tr.innerHTML = `
+          <td style="padding:8px 10px; font-family:var(--font-mono);">#${u.id}</td>
+          <td style="padding:8px 10px; font-weight:600;">${escapeHtml(u.username)}</td>
+          <td style="padding:8px 10px;">${escapeHtml(u.full_name)}</td>
+          <td style="padding:8px 10px;">
+            <select class="form-control admin-role-select" style="padding:3px 6px; font-size:0.74rem;" ${currentUser && u.id === currentUser.id ? 'disabled' : ''}>
+              <option value="citizen" ${u.role === 'citizen' ? 'selected' : ''}>CITIZEN</option>
+              <option value="officer" ${u.role === 'officer' ? 'selected' : ''}>OFFICER</option>
+              <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>ADMIN</option>
+            </select>
+          </td>
+          <td style="padding:8px 10px;">
+            <button class="btn-action admin-status-btn" style="padding:3px 8px; font-size:0.72rem;" ${currentUser && u.id === currentUser.id ? 'disabled' : ''}>
+              ${u.is_active ? '🟢 Active' : '🔴 Disabled'}
+            </button>
+          </td>
+        `;
+        const roleSelect = tr.querySelector('.admin-role-select');
+        roleSelect.addEventListener('change', async () => {
+          await authFetch(`/api/admin/users/${u.id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: roleSelect.value })
+          });
+          await loadAdminUsers();
+        });
+        const statusBtn = tr.querySelector('.admin-status-btn');
+        statusBtn.addEventListener('click', async () => {
+          await authFetch(`/api/admin/users/${u.id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ is_active: !u.is_active })
+          });
+          await loadAdminUsers();
+        });
+        tbody.appendChild(tr);
+      });
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  document.getElementById('adminCreateUserForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msgEl = document.getElementById('adminFormMsg');
+    msgEl.innerText = '';
+    const payload = {
+      username: document.getElementById('adminNewUser').value.trim(),
+      full_name: document.getElementById('adminNewName').value.trim(),
+      password: document.getElementById('adminNewPass').value,
+      role: document.getElementById('adminNewRole').value
+    };
+    try {
+      const res = await authFetch('/api/admin/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msgEl.style.color = 'var(--cds-support-error)';
+        msgEl.innerText = data.detail || 'Could not create user.';
+        return;
+      }
+      msgEl.style.color = 'var(--cds-support-success)';
+      msgEl.innerText = `User '${data.user.username}' created with role ${data.user.role.toUpperCase()}.`;
+      e.target.reset();
+      await loadAdminUsers();
+    } catch (err) {
+      console.error(err);
+    }
   });
 
   // =========================================================================
@@ -806,9 +1144,27 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Initial load
-  refreshAuditLog();
-  setInterval(() => {
-    refreshAuditLog();
-  }, 6000);
+  // Initial Session Verification (RBAC Gate)
+  async function bootstrapAuth() {
+    const token = getAuthToken();
+    if (!token) {
+      showLoginGate('');
+      return;
+    }
+    try {
+      const res = await fetch('/api/auth/me', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (!res.ok) {
+        showLoginGate('');
+        return;
+      }
+      const data = await res.json();
+      applyRolePermissions(data.user);
+    } catch (e) {
+      showLoginGate('');
+    }
+  }
+
+  bootstrapAuth();
 });

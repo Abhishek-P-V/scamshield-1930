@@ -5,7 +5,7 @@ Multilingual Cybersecurity Assistant: Scam Message Detection & Cyber Incident Gu
 import os
 import json
 from typing import Optional, List, Dict, Any
-from fastapi import FastAPI, HTTPException, Query, UploadFile, File
+from fastapi import FastAPI, HTTPException, Query, UploadFile, File, Depends
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -17,7 +17,13 @@ BASE_DIR = Path(__file__).resolve().parent
 sys.path.append(str(BASE_DIR))
 
 from src.db import (
-    init_db, get_recent_scans, get_recent_complaints, get_complaint_by_id, get_system_metrics
+    init_db, get_recent_scans, get_recent_complaints, get_complaint_by_id,
+    get_system_metrics, list_users, create_user, update_user_status,
+    update_user_role, update_complaint_status
+)
+from src.auth import (
+    authenticate_user, register_citizen_account, get_current_user,
+    require_roles, logout_session
 )
 from src.scam_detector import get_scam_detector
 from src.incident_helper import get_incident_helper
@@ -84,6 +90,28 @@ class TTSRequest(BaseModel):
     text: str = Field(..., example="ಎಚ್ಚರಿಕೆ! ಇದು ವಂಚನೆಯ ಲಿಂಕ್ ಆಗಿದೆ.")
     lang: Optional[str] = Field(default="en", example="kn")
 
+class LoginRequest(BaseModel):
+    username: str = Field(..., example="admin")
+    password: str = Field(..., example="Admin@1930")
+
+class RegisterRequest(BaseModel):
+    username: str = Field(..., example="ramesh_k")
+    password: str = Field(..., example="Secure@123")
+    full_name: str = Field(..., example="Ramesh Kumar")
+
+class AdminCreateUserRequest(BaseModel):
+    username: str
+    password: str
+    full_name: str
+    role: str = Field(default="officer")
+
+class AdminUpdateUserRequest(BaseModel):
+    is_active: Optional[bool] = None
+    role: Optional[str] = None
+
+class ComplaintStatusRequest(BaseModel):
+    status: str = Field(..., example="LIEN_INITIATED")
+
 # =============================================================================
 # Dashboard & Status Endpoints
 # =============================================================================
@@ -110,15 +138,64 @@ def system_status():
         "status": "online",
         "scam_detector": "active",
         "incident_helper": "active",
+        "rbac": "active",
         "helpline": "1930",
         "languages": ["en", "kn", "ml"]
     }
 
+# =============================================================================
+# Authentication & Role-Based Access Control (RBAC)
+# =============================================================================
+
+@app.post("/api/auth/login", tags=["Auth & RBAC"])
+def auth_login(req: LoginRequest):
+    return authenticate_user(req.username, req.password)
+
+@app.post("/api/auth/register", tags=["Auth & RBAC"])
+def auth_register(req: RegisterRequest):
+    return register_citizen_account(req.username, req.password, req.full_name)
+
+@app.get("/api/auth/me", tags=["Auth & RBAC"])
+def auth_me(user: Dict[str, Any] = Depends(get_current_user)):
+    return {"user": {k: v for k, v in user.items() if k != "token"}}
+
+@app.post("/api/auth/logout", tags=["Auth & RBAC"])
+def auth_logout(user: Dict[str, Any] = Depends(get_current_user)):
+    logout_session(user["token"])
+    return {"status": "logged_out"}
+
+@app.get("/api/admin/users", tags=["Admin RBAC"])
+def admin_get_users(user: Dict[str, Any] = Depends(require_roles("admin"))):
+    return {"users": list_users()}
+
+@app.post("/api/admin/users", tags=["Admin RBAC"])
+def admin_add_user(req: AdminCreateUserRequest, user: Dict[str, Any] = Depends(require_roles("admin"))):
+    try:
+        created = create_user(req.username, req.password, req.full_name, req.role)
+        return {"user": created}
+    except ValueError as err:
+        raise HTTPException(status_code=400, detail=str(err))
+
+@app.patch("/api/admin/users/{user_id}", tags=["Admin RBAC"])
+def admin_modify_user(user_id: int, req: AdminUpdateUserRequest, user: Dict[str, Any] = Depends(require_roles("admin"))):
+    if user_id == user["id"] and req.is_active is False:
+        raise HTTPException(status_code=400, detail="Administrator cannot deactivate their own active session.")
+    try:
+        if req.is_active is not None:
+            if not update_user_status(user_id, req.is_active):
+                raise HTTPException(status_code=404, detail="User not found.")
+        if req.role is not None:
+            if not update_user_role(user_id, req.role):
+                raise HTTPException(status_code=404, detail="User not found.")
+        return {"status": "updated"}
+    except ValueError as err:
+        raise HTTPException(status_code=400, detail=str(err))
+
 @app.get("/api/metrics", tags=["System"])
-def get_metrics():
+def get_metrics(user: Dict[str, Any] = Depends(get_current_user)):
     stats = get_system_metrics()
     model_report = {}
-    if METRICS_JSON_PATH.exists():
+    if user["role"] in ("officer", "admin") and METRICS_JSON_PATH.exists():
         with open(METRICS_JSON_PATH, "r", encoding="utf-8") as f:
             model_report = json.load(f)
     return {
@@ -126,23 +203,31 @@ def get_metrics():
         "model_performance": model_report
     }
 
+@app.get("/api/metrics/benchmarks", tags=["System"])
+def get_benchmarks(user: Dict[str, Any] = Depends(require_roles("officer", "admin"))):
+    model_report = {}
+    if METRICS_JSON_PATH.exists():
+        with open(METRICS_JSON_PATH, "r", encoding="utf-8") as f:
+            model_report = json.load(f)
+    return {"model_performance": model_report}
+
 # =============================================================================
 # Module 1: Scam Message & Link/QR Detection
 # =============================================================================
 
 @app.post("/api/detect/message", tags=["Scam Detector"])
-def detect_scam_message(req: MessageScanRequest):
+def detect_scam_message(req: MessageScanRequest, user: Dict[str, Any] = Depends(get_current_user)):
     detector = get_scam_detector()
     return detector.analyze_message(req.message_text, user_lang=req.lang)
 
 @app.post("/api/detect/link", tags=["Scam Detector"])
-def detect_scam_link(req: LinkScanRequest):
+def detect_scam_link(req: LinkScanRequest, user: Dict[str, Any] = Depends(get_current_user)):
     url_engine = get_url_qr_engine()
     res = url_engine.inspect_url(req.url, lang=req.lang or "en")
     return res
 
 @app.post("/api/detect/qr", tags=["Scam Detector"])
-async def detect_scam_qr(file: UploadFile = File(...), lang: str = "en"):
+async def detect_scam_qr(file: UploadFile = File(...), lang: str = "en", user: Dict[str, Any] = Depends(get_current_user)):
     url_engine = get_url_qr_engine()
     contents = await file.read()
     decoded = url_engine.decode_qr(contents)
@@ -153,7 +238,7 @@ async def detect_scam_qr(file: UploadFile = File(...), lang: str = "en"):
     return res
 
 @app.get("/api/scans/history", tags=["Scam Detector"])
-def scan_history(limit: int = Query(default=20, ge=1, le=100)):
+def scan_history(limit: int = Query(default=20, ge=1, le=100), user: Dict[str, Any] = Depends(get_current_user)):
     return {"scans": get_recent_scans(limit=limit)}
 
 # =============================================================================
@@ -161,12 +246,12 @@ def scan_history(limit: int = Query(default=20, ge=1, le=100)):
 # =============================================================================
 
 @app.post("/api/incident/guidance", tags=["Incident Helper"])
-def get_guidance(req: IncidentGuidanceRequest):
+def get_guidance(req: IncidentGuidanceRequest, user: Dict[str, Any] = Depends(get_current_user)):
     helper = get_incident_helper()
     return helper.get_immediate_steps(req.incident_type, lang=req.lang or "en")
 
 @app.post("/api/incident/complaint/generate", tags=["Incident Helper"])
-def generate_complaint(req: ComplaintGenerateRequest):
+def generate_complaint(req: ComplaintGenerateRequest, user: Dict[str, Any] = Depends(get_current_user)):
     helper = get_incident_helper()
     return helper.generate_formal_complaint(
         incident_type=req.incident_type,
@@ -181,8 +266,17 @@ def generate_complaint(req: ComplaintGenerateRequest):
     )
 
 @app.get("/api/complaints/history", tags=["Incident Helper"])
-def complaints_history(limit: int = Query(default=15, ge=1, le=100)):
+def complaints_history(limit: int = Query(default=15, ge=1, le=100), user: Dict[str, Any] = Depends(require_roles("officer", "admin"))):
     return {"complaints": get_recent_complaints(limit=limit)}
+
+@app.patch("/api/complaints/{complaint_id}/status", tags=["Incident Helper"])
+def triage_complaint_status(complaint_id: int, req: ComplaintStatusRequest, user: Dict[str, Any] = Depends(require_roles("officer", "admin"))):
+    try:
+        if not update_complaint_status(complaint_id, req.status):
+            raise HTTPException(status_code=404, detail="Complaint record not found.")
+        return {"status": "updated", "complaint_id": complaint_id, "new_status": req.status.upper()}
+    except ValueError as err:
+        raise HTTPException(status_code=400, detail=str(err))
 
 # Legacy compatibility stub to prevent 404 noise from unrefreshed browser tabs
 @app.get("/api/traffic/history")
@@ -198,7 +292,7 @@ def legacy_alerts():
 # =============================================================================
 
 @app.post("/api/assistant/chat", tags=["Voice Assistant"])
-def assistant_chat(req: ChatbotRequest):
+def assistant_chat(req: ChatbotRequest, user: Dict[str, Any] = Depends(get_current_user)):
     lang_map = {"en": LanguageCode.EN, "kn": LanguageCode.KN, "ml": LanguageCode.ML}
     target_lang = lang_map.get((req.target_lang or "en").lower(), LanguageCode.EN)
     assistant = get_voice_assistant()
