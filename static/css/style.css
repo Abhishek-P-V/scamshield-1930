@@ -1,0 +1,1150 @@
+/* =====================================================================
+   IBM Design Language & Carbon Design System (LIGHT THEME - White / Gray 10)
+   Typography: IBM Plex Sans & IBM Plex Mono
+   Palette: Background (#ffffff), Layer 1 (#f4f4f4), Layer 2 (#e0e0e0),
+            Text (#161616), IBM Interactive Blue (#0f62fe)
+   ===================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap');
+
+:root {
+  /* Carbon Light Theme Tokens (White / Gray 10) */
+  --cds-background: #ffffff;
+  --cds-layer-01: #f4f4f4;
+  --cds-layer-02: #e0e0e0;
+  --cds-layer-active: #c6c6c6;
+  --cds-border-subtle: #e0e0e0;
+  --cds-border-strong: #8d8d8d;
+  --cds-border-interactive: #0f62fe;
+
+  /* IBM Brand & Interactive Colors */
+  --ibm-blue-60: #0f62fe;
+  --ibm-blue-70: #0043ce;
+  --ibm-blue-80: #002d9c;
+  --ibm-cyan-40: #1192e8;
+  --ibm-teal-50: #009d9a;
+  --ibm-purple-60: #8a3ffc;
+
+  /* Carbon Support Feedback Colors */
+  --cds-support-success: #198038;
+  --cds-support-warning: #b28600;
+  --cds-support-error: #da1e28;
+  --cds-support-info: #0043ce;
+
+  /* Typography Colors (High contrast on Light) */
+  --cds-text-primary: #161616;
+  --cds-text-secondary: #525252;
+  --cds-text-helper: #6f6f6f;
+  --cds-text-on-color: #ffffff;
+
+  /* Fonts */
+  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Courier New', monospace;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background-color: var(--cds-background);
+  color: var(--cds-text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.4;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* =====================================================================
+   1. IBM Header & Shell Bar (Light)
+   ===================================================================== */
+header {
+  background-color: #ffffff;
+  border-bottom: 1px solid var(--cds-border-subtle);
+  height: 52px;
+  padding: 0 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.logo-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ibm-lead-logo {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: 1px;
+  font-size: 1.1rem;
+  color: #161616;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ibm-lead-logo .ibm-tag {
+  background: var(--ibm-blue-60);
+  color: #ffffff;
+  padding: 1px 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.header-divider {
+  width: 1px;
+  height: 20px;
+  background-color: var(--cds-border-subtle);
+}
+
+.header-title h1 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.16px;
+  color: var(--cds-text-primary);
+}
+
+.header-title span {
+  font-size: 0.75rem;
+  color: var(--cds-text-helper);
+  font-family: var(--font-mono);
+}
+
+.top-metrics {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.metric-pill {
+  background: var(--cds-layer-01);
+  padding: 5px 12px;
+  border: 1px solid var(--cds-border-subtle);
+  border-radius: 0; /* Carbon strict flat */
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-family: var(--font-mono);
+  color: var(--cds-text-secondary);
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 0;
+  background-color: var(--cds-support-success);
+}
+
+.status-dot.active-stream {
+  animation: carbon-pulse 1.2s infinite;
+}
+
+/* =====================================================================
+   2. Carbon Dashboard Layout
+   ===================================================================== */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 380px 1fr 400px;
+  gap: 1px;
+  background-color: var(--cds-border-subtle);
+  flex: 1;
+}
+
+.card {
+  background-color: var(--cds-background);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 0;
+}
+
+.card-header {
+  padding: 14px 18px;
+  background: var(--cds-layer-01);
+  border-bottom: 1px solid var(--cds-border-subtle);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.card-header h2 {
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--cds-text-primary);
+}
+
+.card-header .header-sub {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--cds-text-helper);
+}
+
+.card-body {
+  padding: 18px;
+  flex: 1;
+  overflow-y: auto;
+  background-color: var(--cds-background);
+}
+
+/* =====================================================================
+   3. Column 1: Watson Voice Assistant & Dynamic Avatar
+   ===================================================================== */
+.avatar-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 0 16px 0;
+  position: relative;
+  background: radial-gradient(circle at center, rgba(244, 244, 244, 0.9) 0%, transparent 70%);
+  border-bottom: 1px solid var(--cds-border-subtle);
+  margin-bottom: 16px;
+}
+
+.avatar-sphere {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.4s cubic-bezier(0.2, 0, 0.38, 0.9);
+  z-index: 2;
+}
+
+/* Watson Light-Mode States */
+.avatar-sphere.normal {
+  background: radial-gradient(circle, #0f62fe 0%, #0043ce 70%, #002d9c 100%);
+  box-shadow: 0 4px 20px rgba(15, 98, 254, 0.35), inset 0 0 12px rgba(255, 255, 255, 0.4);
+  animation: watson-idle 4s ease-in-out infinite;
+}
+
+.avatar-sphere.analyzing {
+  background: radial-gradient(circle, #8a3ffc 0%, #0f62fe 65%, #002d9c 100%);
+  box-shadow: 0 4px 25px rgba(138, 63, 252, 0.45), inset 0 0 15px rgba(255, 255, 255, 0.5);
+  animation: watson-spin 2s linear infinite;
+}
+
+.avatar-sphere.critical {
+  background: radial-gradient(circle, #da1e28 0%, #a2191f 70%, #750e13 100%);
+  box-shadow: 0 4px 30px rgba(218, 30, 40, 0.5), inset 0 0 15px rgba(255, 255, 255, 0.6);
+  animation: watson-alert 0.5s infinite alternate;
+}
+
+.avatar-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(111, 111, 111, 0.25);
+}
+
+.avatar-ring.r1 {
+  width: 156px;
+  height: 156px;
+  border-style: dashed;
+  animation: rotate-cw 20s linear infinite;
+}
+
+.avatar-ring.r2 {
+  width: 190px;
+  height: 190px;
+  border-color: rgba(15, 98, 254, 0.3);
+  animation: rotate-ccw 25s linear infinite;
+}
+
+.avatar-status-label {
+  margin-top: 16px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  font-weight: 600;
+  color: var(--cds-support-success);
+}
+
+/* Voice & Language Controls */
+.voice-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lang-selector {
+  display: flex;
+  background: var(--cds-layer-01);
+  border: 1px solid var(--cds-border-subtle);
+  border-radius: 0;
+  width: 100%;
+}
+
+.lang-btn {
+  flex: 1;
+  padding: 8px;
+  border: none;
+  background: transparent;
+  color: var(--cds-text-secondary);
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 500;
+  transition: all 0.15s ease;
+  border-radius: 0;
+}
+
+.lang-btn:hover {
+  background-color: var(--cds-layer-02);
+  color: var(--cds-text-primary);
+}
+
+.lang-btn.active {
+  background: var(--ibm-blue-60);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.mic-btn-container {
+  display: flex;
+  justify-content: center;
+  margin: 6px 0;
+}
+
+.mic-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: 0;
+  border: 1px solid var(--ibm-blue-60);
+  background: var(--cds-layer-01);
+  color: var(--ibm-blue-60);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.2, 0, 0.38, 0.9);
+}
+
+.mic-btn:hover {
+  background: var(--ibm-blue-60);
+  color: #ffffff;
+}
+
+.mic-btn.recording {
+  background: var(--cds-support-error);
+  border-color: var(--cds-support-error);
+  color: #ffffff;
+  animation: carbon-pulse-red 1s infinite;
+}
+
+.query-input-box {
+  display: flex;
+  gap: 1px;
+  background: var(--cds-border-subtle);
+}
+
+.query-input-box input {
+  flex: 1;
+  background: var(--cds-layer-01);
+  border: 1px solid transparent;
+  border-bottom: 2px solid var(--cds-border-strong);
+  border-radius: 0;
+  padding: 10px 12px;
+  color: var(--cds-text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  outline: none;
+}
+
+.query-input-box input:focus {
+  border-bottom-color: var(--ibm-blue-60);
+  background: #ffffff;
+}
+
+.btn-send {
+  background: var(--ibm-blue-60);
+  border: none;
+  border-radius: 0;
+  padding: 0 16px;
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: 0.85rem;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.btn-send:hover {
+  background: var(--ibm-blue-70);
+}
+
+.dialogue-box {
+  background: var(--cds-layer-01);
+  border-left: 3px solid var(--ibm-blue-60);
+  border-top: 1px solid var(--cds-border-subtle);
+  border-right: 1px solid var(--cds-border-subtle);
+  border-bottom: 1px solid var(--cds-border-subtle);
+  padding: 10px 12px;
+  min-height: 110px;
+  max-height: 210px;
+  overflow-y: auto;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--cds-text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chat-msg {
+  padding: 7px 10px;
+  border: 1px solid var(--cds-border-subtle);
+  background: #ffffff;
+  color: var(--cds-text-primary);
+}
+
+.chat-msg.user {
+  background: #edf5ff;
+  border-color: #c9deff;
+  border-left: 3px solid var(--ibm-blue-60);
+  align-self: flex-end;
+  max-width: 92%;
+}
+
+.chat-msg.assistant {
+  background: #ffffff;
+  border-left: 3px solid var(--cds-support-success);
+  align-self: flex-start;
+  width: 100%;
+}
+
+.chat-msg-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.7rem;
+  font-family: var(--font-mono);
+  color: var(--cds-text-helper);
+  margin-bottom: 3px;
+}
+
+.dialogue-box strong {
+  color: var(--cds-text-primary);
+}
+
+.quick-prompts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.prompt-chip {
+  background: var(--cds-layer-01);
+  border: 1px solid var(--cds-border-subtle);
+  color: var(--cds-text-secondary);
+  border-radius: 0;
+  padding: 6px 10px;
+  font-size: 0.76rem;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s ease;
+  font-family: var(--font-sans);
+}
+
+.prompt-chip:hover {
+  background: var(--cds-layer-02);
+  color: var(--cds-text-primary);
+  border-left: 3px solid var(--ibm-blue-60);
+}
+
+/* =====================================================================
+   4. Center Column: Scam Detector & 1930 Incident Helper
+   ===================================================================== */
+.module-tabs {
+  display: flex;
+  background: var(--cds-border-subtle);
+  margin-bottom: 16px;
+  gap: 1px;
+}
+
+.tab-btn {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  background: var(--cds-layer-01);
+  color: var(--cds-text-secondary);
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.tab-btn.active {
+  background: var(--ibm-blue-60);
+  color: #ffffff;
+}
+
+.btn-action {
+  padding: 9px 14px;
+  border-radius: 0;
+  border: 1px solid var(--cds-border-subtle);
+  background: var(--cds-layer-01);
+  color: var(--cds-text-primary);
+  font-size: 0.8rem;
+  font-weight: 500;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.15s ease;
+}
+
+.btn-action:hover {
+  background: var(--cds-layer-02);
+  border-color: var(--cds-border-strong);
+}
+
+.btn-primary {
+  background: var(--ibm-blue-60);
+  color: #ffffff;
+  border-color: var(--ibm-blue-60);
+  font-weight: 600;
+}
+
+.btn-primary:hover {
+  background: var(--ibm-blue-70);
+}
+
+.form-group {
+  margin-bottom: 12px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 0.74rem;
+  font-family: var(--font-mono);
+  color: var(--cds-text-helper);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.form-control {
+  width: 100%;
+  background: var(--cds-layer-01);
+  border: 1px solid var(--cds-border-subtle);
+  border-bottom: 2px solid var(--cds-border-strong);
+  padding: 9px 12px;
+  font-size: 0.84rem;
+  font-family: var(--font-sans);
+  color: var(--cds-text-primary);
+  outline: none;
+}
+
+.form-control:focus {
+  background: #ffffff;
+  border-bottom-color: var(--ibm-blue-60);
+}
+
+/* Result Cards */
+.result-card {
+  background: var(--cds-layer-01);
+  border: 1px solid var(--cds-border-subtle);
+  border-left: 4px solid var(--ibm-blue-60);
+  padding: 16px;
+  margin-top: 14px;
+}
+
+.result-card.critical {
+  border-left-color: var(--cds-support-error);
+  background: #fff5f5;
+}
+
+.result-card.success {
+  border-left-color: var(--cds-support-success);
+  background: #f6fcf7;
+}
+
+/* Carbon Tags / Badges (Light) */
+.badge {
+  padding: 2px 8px;
+  border-radius: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  display: inline-block;
+  letter-spacing: 0.5px;
+}
+
+.badge-normal {
+  background: #defbe6;
+  color: var(--cds-support-success);
+  border-left: 3px solid var(--cds-support-success);
+}
+
+.badge-dos {
+  background: #ffebe9;
+  color: var(--cds-support-error);
+  border-left: 3px solid var(--cds-support-error);
+}
+
+.badge-probe {
+  background: #fff8e1;
+  color: var(--cds-support-warning);
+  border-left: 3px solid var(--cds-support-warning);
+}
+
+/* =====================================================================
+   5. Column 3: Incident History & Complaint Archives
+   ===================================================================== */
+.alert-item {
+  background: var(--cds-layer-01);
+  border: 1px solid var(--cds-border-subtle);
+  border-left: 4px solid var(--ibm-blue-60);
+  border-radius: 0;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.alert-item:hover, .alert-item.selected {
+  background: #ffffff;
+  border-color: var(--ibm-blue-60);
+  box-shadow: 0 1px 4px rgba(15, 98, 254, 0.15);
+}
+
+.alert-item.threat {
+  border-left-color: var(--cds-support-error);
+}
+
+.alert-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.82rem;
+  margin-bottom: 4px;
+}
+
+.alert-item-title {
+  font-weight: 600;
+  color: var(--cds-text-primary);
+  font-family: var(--font-sans);
+}
+
+.alert-item-details {
+  font-size: 0.74rem;
+  font-family: var(--font-mono);
+  color: var(--cds-text-helper);
+  display: flex;
+  justify-content: space-between;
+}
+
+/* Detail Box */
+.shap-panel {
+  background: var(--cds-layer-01);
+  border: 1px solid var(--cds-border-subtle);
+  padding: 14px;
+  margin-top: 14px;
+}
+
+.shap-panel h3 {
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--cds-text-primary);
+  font-family: var(--font-mono);
+}
+
+/* Modal (Draft Complaint / Model Report) */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(22, 22, 22, 0.6);
+  backdrop-filter: blur(2px);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-content {
+  background: #ffffff;
+  border: 1px solid var(--cds-border-subtle);
+  border-radius: 0;
+  width: 780px;
+  max-width: 92%;
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 24px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--cds-border-subtle);
+  padding-bottom: 10px;
+}
+
+.modal-header h2 {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.btn-close {
+  background: none;
+  border: none;
+  color: var(--cds-text-secondary);
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+/* Animations */
+@keyframes carbon-pulse {
+  0% { opacity: 1; }
+  50% { opacity: 0.3; }
+  100% { opacity: 1; }
+}
+
+@keyframes carbon-pulse-red {
+  0% { box-shadow: 0 0 0 0 rgba(218, 30, 40, 0.6); }
+  70% { box-shadow: 0 0 0 8px rgba(218, 30, 40, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(218, 30, 40, 0); }
+}
+
+@keyframes watson-idle {
+  0%, 100% { transform: scale(1); filter: brightness(1); }
+  50% { transform: scale(1.03); filter: brightness(1.1); }
+}
+
+@keyframes watson-spin {
+  0% { transform: rotate(0deg) scale(1.02); }
+  50% { transform: rotate(180deg) scale(1.05); }
+  100% { transform: rotate(360deg) scale(1.02); }
+}
+
+@keyframes watson-alert {
+  0% { transform: scale(1.02); filter: brightness(1); }
+  100% { transform: scale(1.08); filter: brightness(1.2); }
+}
+
+@keyframes rotate-cw {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes rotate-ccw {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
+}
+
+/* =====================================================================
+   Sub-tabs for Scam Console & Link Risk Explanation
+   ===================================================================== */
+.sub-tabs {
+  display: flex;
+  background: var(--cds-layer-01);
+  border: 1px solid var(--cds-border-subtle);
+  margin-bottom: 14px;
+}
+
+.sub-tab-btn {
+  flex: 1;
+  padding: 8px 10px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--cds-text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.sub-tab-btn.active {
+  background: #ffffff;
+  color: var(--ibm-blue-60);
+  border-bottom: 2px solid var(--ibm-blue-60);
+}
+
+.risk-warning-box {
+  background: #fff8f8;
+  border: 1px solid #ffccd0;
+  border-left: 4px solid var(--cds-support-error);
+  padding: 12px 14px;
+  margin: 12px 0;
+}
+
+.risk-warning-box.warning {
+  background: #fffdf5;
+  border-color: #ffe082;
+  border-left-color: var(--cds-support-warning);
+}
+
+.risk-warning-box.safe {
+  background: #f6fcf7;
+  border-color: #c8e6c9;
+  border-left-color: var(--cds-support-success);
+}
+
+.consequence-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--cds-text-primary);
+  margin-bottom: 6px;
+  line-height: 1.4;
+}
+
+.protection-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--cds-text-primary);
+  margin-bottom: 6px;
+  line-height: 1.4;
+}
+
+/* Active Language Pills in Result Cards */
+.lang-select-link.active,
+.lang-select-msg.active {
+  background: var(--ibm-blue-60) !important;
+  color: #ffffff !important;
+  border-color: var(--ibm-blue-60) !important;
+  font-weight: 600;
+}
+
+/* =====================================================================
+   6. IBM Carbon Mobile / Phone Interface (Responsive + Phone UI Mode)
+   ===================================================================== */
+.btn-label-mobile {
+  display: none;
+}
+
+.mobile-lang-bar,
+.mobile-bottom-nav {
+  display: none;
+}
+
+.mobile-lang-label {
+  font-size: 0.7rem;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--cds-text-secondary);
+  letter-spacing: 0.4px;
+}
+
+.mobile-lang-pills {
+  display: flex;
+  background: #ffffff;
+  border: 1px solid var(--cds-border-subtle);
+}
+
+.mobile-lang-btn {
+  padding: 5px 10px !important;
+  font-size: 0.75rem !important;
+  flex: 0 0 auto !important;
+}
+
+/* Desktop Phone-Preview Frame */
+body.mobile-mode {
+  background-color: #e8e8e8;
+  align-items: center;
+}
+
+body.mobile-mode header,
+body.mobile-mode .mobile-lang-bar,
+body.mobile-mode .dashboard-grid,
+body.mobile-mode .mobile-bottom-nav {
+  width: 100%;
+  max-width: 430px;
+}
+
+body.mobile-mode .dashboard-grid {
+  box-shadow: 0 0 0 1px var(--cds-border-subtle), 0 12px 28px rgba(0, 0, 0, 0.08);
+}
+
+/* Shared Mobile UI Rules (triggered via Phone UI toggle OR screens <= 960px) */
+body.mobile-mode .btn-label-desktop { display: none; }
+body.mobile-mode .btn-label-mobile { display: inline; }
+body.mobile-mode .header-divider,
+body.mobile-mode .header-title span,
+body.mobile-mode .metric-hide-mobile {
+  display: none !important;
+}
+body.mobile-mode header {
+  height: auto;
+  min-height: 50px;
+  padding: 8px 12px;
+  gap: 8px;
+}
+body.mobile-mode .header-title h1 {
+  font-size: 0.8rem;
+  line-height: 1.25;
+}
+body.mobile-mode .mobile-lang-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  background: var(--cds-layer-01);
+  border-bottom: 1px solid var(--cds-border-subtle);
+}
+body.mobile-mode .dashboard-grid {
+  display: block;
+  background: var(--cds-background);
+  padding-bottom: 72px;
+}
+body.mobile-mode .dashboard-grid > section.card {
+  display: none;
+  min-height: calc(100vh - 165px);
+}
+body.mobile-mode .dashboard-grid > section.card.mobile-active {
+  display: flex;
+}
+body.mobile-mode .card-body {
+  padding: 14px 12px;
+}
+body.mobile-mode .form-row-2col {
+  flex-direction: column;
+  gap: 0 !important;
+}
+body.mobile-mode .avatar-container {
+  padding: 14px 0 10px 0;
+  margin-bottom: 12px;
+}
+body.mobile-mode .avatar-sphere {
+  width: 84px;
+  height: 84px;
+}
+body.mobile-mode .avatar-ring.r1 {
+  width: 112px;
+  height: 112px;
+}
+body.mobile-mode .avatar-ring.r2 {
+  width: 136px;
+  height: 136px;
+}
+body.mobile-mode .sub-tabs {
+  overflow-x: auto;
+}
+body.mobile-mode .sub-tab-btn {
+  padding: 10px 8px;
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+body.mobile-mode .btn-action,
+body.mobile-mode .prompt-chip {
+  min-height: 40px;
+}
+body.mobile-mode input.form-control,
+body.mobile-mode textarea.form-control,
+body.mobile-mode select.form-control,
+body.mobile-mode .query-input-box input {
+  font-size: 16px;
+}
+body.mobile-mode .mobile-bottom-nav {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 62px;
+  background: #ffffff;
+  border-top: 1px solid var(--cds-border-subtle);
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.06);
+  z-index: 150;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.mobile-nav-btn {
+  border: none;
+  border-top: 3px solid transparent;
+  background: #ffffff;
+  color: var(--cds-text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mobile-nav-btn .nav-icon {
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.mobile-nav-btn.active {
+  color: var(--ibm-blue-60);
+  border-top-color: var(--ibm-blue-60);
+  background: #edf5ff;
+}
+
+/* Automatic Responsive Breakpoint for Phones & Narrow Viewports */
+@media (max-width: 960px) {
+  #btnTogglePhoneView {
+    display: none !important;
+  }
+
+  .btn-label-desktop { display: none; }
+  .btn-label-mobile { display: inline; }
+
+  header {
+    height: auto;
+    min-height: 50px;
+    padding: 8px 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .header-divider,
+  .header-title span,
+  .metric-hide-mobile {
+    display: none !important;
+  }
+
+  .header-title h1 {
+    font-size: 0.82rem;
+    line-height: 1.25;
+  }
+
+  .top-metrics {
+    margin-left: auto;
+    gap: 6px;
+  }
+
+  .metric-pill {
+    padding: 4px 8px;
+    font-size: 0.7rem;
+  }
+
+  .mobile-lang-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 12px;
+    background: var(--cds-layer-01);
+    border-bottom: 1px solid var(--cds-border-subtle);
+  }
+
+  .dashboard-grid {
+    display: block;
+    background: var(--cds-background);
+    padding-bottom: 72px;
+  }
+
+  .dashboard-grid > section.card {
+    display: none;
+    min-height: calc(100vh - 165px);
+  }
+
+  .dashboard-grid > section.card.mobile-active {
+    display: flex;
+  }
+
+  .card-header {
+    padding: 10px 14px;
+  }
+
+  .card-body {
+    padding: 14px 12px;
+  }
+
+  .form-row-2col {
+    flex-direction: column;
+    gap: 0 !important;
+  }
+
+  .avatar-container {
+    padding: 14px 0 10px 0;
+    margin-bottom: 12px;
+  }
+
+  .avatar-sphere {
+    width: 84px;
+    height: 84px;
+  }
+
+  .avatar-ring.r1 {
+    width: 112px;
+    height: 112px;
+  }
+
+  .avatar-ring.r2 {
+    width: 136px;
+    height: 136px;
+  }
+
+  .sub-tabs {
+    overflow-x: auto;
+  }
+
+  .sub-tab-btn {
+    padding: 10px 8px;
+    font-size: 0.74rem;
+    white-space: nowrap;
+  }
+
+  .btn-action,
+  .prompt-chip {
+    min-height: 40px;
+  }
+
+  input.form-control,
+  textarea.form-control,
+  select.form-control,
+  .query-input-box input {
+    font-size: 16px;
+  }
+
+  .mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 62px;
+    background: #ffffff;
+    border-top: 1px solid var(--cds-border-subtle);
+    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.06);
+    z-index: 150;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}

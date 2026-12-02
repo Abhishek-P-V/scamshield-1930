@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>IBM Security | Multilingual Cybersecurity Assistant & Scam Detector</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css?v=4.5.0">
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛡️</text></svg>">
+</head>
+
+<body>
+
+  <!-- IBM Shell Header (Light Theme) -->
+  <header>
+    <div class="logo-group">
+      <div class="ibm-lead-logo">
+        <span class="ibm-tag">Security</span>
+      </div>
+      <div class="header-divider"></div>
+      <div class="header-title">
+        <h1>Multilingual Cybersecurity Assistant with Scam Detection & Incident Guidance</h1>
+        <span>Carbon Light &bull; TF-IDF NLP &bull; Helpline 1930 &bull; English &bull; ಕನ್ನಡ &bull; മലയാളം</span>
+      </div>
+    </div>
+
+    <div class="top-metrics">
+      <div class="metric-pill">
+        <span class="status-dot active-stream"></span>
+        <span>Helpline: <strong>1930 ACTIVE</strong></span>
+      </div>
+      <div class="metric-pill metric-hide-mobile">
+        <span>Scams Flagged: <strong id="metricTotalScams" style="color:var(--cds-support-error);">0</strong></span>
+      </div>
+      <div class="metric-pill metric-hide-mobile">
+        <span>Complaints Drafted: <strong id="metricTotalComplaints" style="color:var(--ibm-blue-60);">0</strong></span>
+      </div>
+      <button class="btn-action" id="btnTogglePhoneView" title="Switch between Desktop and Phone Layout"
+        style="padding:6px 10px; font-size:0.76rem;">
+        📱 Phone UI
+      </button>
+      <button class="btn-action" id="btnShowMetricsModal"
+        style="background:var(--ibm-blue-60); color:#fff; border-color:var(--ibm-blue-60);">
+        📊 <span class="btn-label-desktop">Model Benchmarks</span><span class="btn-label-mobile">Stats</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Quick Language Bar (Visible in Phone UI) -->
+  <div class="mobile-lang-bar" id="mobileLangBar">
+    <span class="mobile-lang-label">🌐 LANGUAGE:</span>
+    <div class="mobile-lang-pills">
+      <button class="lang-btn mobile-lang-btn active" data-lang="en">EN</button>
+      <button class="lang-btn mobile-lang-btn" data-lang="kn">ಕನ್ನಡ</button>
+      <button class="lang-btn mobile-lang-btn" data-lang="ml">മലയാളം</button>
+    </div>
+  </div>
+
+  <!-- Main Three-Column Dashboard Grid -->
+  <main class="dashboard-grid">
+
+    <!-- Column 1: Multilingual Conversational Voice Assistant -->
+    <section class="card" id="colVoice">
+      <div class="card-header">
+        <h2>🎙️ AI Cyber Voice Analyst</h2>
+        <span class="header-sub">Gemini 2.5 &bull; WebSpeech API</span>
+      </div>
+      <div class="card-body">
+
+        <!-- IBM Watson Holographic Avatar Sphere (Light Mode) -->
+        <div class="avatar-container">
+          <div class="avatar-ring r1"></div>
+          <div class="avatar-ring r2"></div>
+          <div class="avatar-sphere normal" id="avatarSphere">
+            <svg style="width: 44px; height: 44px; color: #ffffff;" fill="none" stroke="currentColor"
+              viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 10V3L4 14h7v7l9-11h-7z">
+              </path>
+            </svg>
+          </div>
+          <div class="avatar-status-label" id="avatarStatusLabel">SYSTEM ACTIVE • SECURE</div>
+        </div>
+
+        <!-- Voice & Language Controls -->
+        <div class="voice-controls">
+
+          <!-- Language Content Switcher -->
+          <div class="lang-selector">
+            <button class="lang-btn active" data-lang="en">English (US/IN)</button>
+            <button class="lang-btn" data-lang="kn">ಕನ್ನಡ (Kannada)</button>
+            <button class="lang-btn" data-lang="ml">മലയാളം (Malayalam)</button>
+          </div>
+
+          <!-- Carbon Microphone Button -->
+          <div class="mic-btn-container">
+            <button class="mic-btn" id="micBtn" title="Speak in English, Kannada, or Malayalam">
+              <svg style="width:24px; height:24px;" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z" />
+                <path
+                  d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Text Query Box -->
+          <div class="query-input-box">
+            <input type="text" id="queryInput" placeholder="Ask questions or paste scam SMS text...">
+            <button class="btn-send" id="sendQueryBtn">Ask</button>
+          </div>
+
+          <!-- Spoken Dialogue Box (Multi-Turn AI Chat) -->
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:0.7rem; color:var(--cds-text-helper); font-family:var(--font-mono); text-transform:uppercase;">AI Cyber Chat Transcript:</span>
+            <button id="btnClearChat" style="background:none; border:none; font-size:0.7rem; color:var(--ibm-blue-60); cursor:pointer; font-family:var(--font-mono);">Clear Chat</button>
+          </div>
+          <div class="dialogue-box" id="dialogueBox">
+            <div class="chat-msg assistant">
+              <div class="chat-msg-meta"><span>AI ANALYST</span></div>
+              <em>Voice & Chat Assistant ready. Ask any cybersecurity question, paste a suspicious link/SMS, or click the microphone to speak in English, Kannada, or Malayalam.</em>
+            </div>
+          </div>
+
+          <!-- Quick Action Prompts -->
+          <div>
+            <span
+              style="font-size:0.72rem; color:var(--cds-text-helper); font-family:var(--font-mono); text-transform:uppercase; letter-spacing:0.5px;">Recommended
+              Voice Queries:</span>
+            <div class="quick-prompts" id="quickPromptsContainer"></div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Column 2: Dual Mode Active Console -->
+    <section class="card mobile-active" id="colConsole">
+      <div class="card-header" style="padding: 0; background: transparent; border-bottom: none;">
+        <!-- Mode Tabs -->
+        <div class="module-tabs" style="width: 100%; margin: 0;">
+          <button id="tabScamDetector" class="tab-btn active">
+            📨 Scam Message & QR Inspector
+          </button>
+          <button id="tabIncidentHelper" class="tab-btn">
+            🚨 1930 Incident Helper & Complaint
+          </button>
+        </div>
+      </div>
+
+      <div class="card-body">
+
+        <!-- SECTION 1: SCAM MESSAGE, LINK & QR DETECTOR -->
+        <div id="scamDetectorSection">
+
+          <!-- Sub-tabs within Scam Console -->
+          <div class="sub-tabs">
+            <button id="subTabLink" class="sub-tab-btn active">
+              🔗 Paste Link / URL (Risk Analysis)
+            </button>
+            <button id="subTabMessage" class="sub-tab-btn">
+              📨 Scam Message Text
+            </button>
+            <button id="subTabQR" class="sub-tab-btn">
+              📷 Scan QR Image
+            </button>
+          </div>
+
+          <!-- ========================================================= -->
+          <!-- SUB-PANEL 1: LINK & URL FRAUD INSPECTOR (EXPLAIN OPENING RISKS) -->
+          <!-- ========================================================= -->
+          <div id="linkSubPanel">
+            <p style="font-size:0.82rem; color:var(--cds-text-secondary); margin-bottom:12px; line-height:1.4;">
+              Paste any suspicious link, SMS hyperlink, or unverified URL. Detects fraudulent intent and provides an
+              in-depth breakdown of the real-world dangers of opening the link.
+            </p>
+
+            <div class="form-group">
+              <label>Paste Link / URL to Inspect:</label>
+              <div style="display:flex; gap:8px;">
+                <input type="text" id="linkInput" class="form-control"
+                  placeholder="Paste link here (e.g. http://192.168.1.10/sbi-verify or bescom-pay.online)..."
+                  style="font-family:var(--font-mono); font-size:0.85rem;">
+                <button class="btn-action" id="btnClearLink" title="Clear input" style="padding:0 12px;">✕</button>
+              </div>
+            </div>
+
+            <!-- Link Presets -->
+            <div style="margin-bottom:12px;">
+              <span style="font-size:0.72rem; color:var(--cds-text-helper); font-family:var(--font-mono);">Sample Link
+                Scenarios to Evaluate:</span>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
+                <button class="prompt-chip" id="presetLinkSbi">🏦 Fake SBI Netbanking (Phishing)</button>
+                <button class="prompt-chip" id="presetLinkBescom">⚡ Fake BESCOM Bill Cutoff (Scam)</button>
+                <button class="prompt-chip" id="presetLinkApk">📱 Malicious Support App (Trojan APK)</button>
+                <button class="prompt-chip" id="presetLinkUpi">💸 UPI Refund Collect Trap</button>
+                <button class="prompt-chip" id="presetLinkLegitSbi">✓ Official SBI Portal (Safe)</button>
+                <button class="prompt-chip" id="presetLinkLegitGov">✓ Official Karnataka Govt (Safe)</button>
+              </div>
+            </div>
+
+            <!-- Analyze Link Button -->
+            <button class="btn-action btn-primary" id="btnAnalyzeLink"
+              style="width:100%; justify-content:center; padding:11px; font-size:0.85rem;">
+              🔍 Detect Fraud & Explain Risks of Opening Link
+            </button>
+
+            <!-- Comprehensive Link Result Card -->
+            <div id="linkResultCard" class="result-card" style="display:none; margin-top:16px;">
+
+              <!-- Language Switcher Bar for Link Threat Details & Audio -->
+              <div class="result-lang-bar"
+                style="background:#edf5ff; border:1px solid #c9deff; padding:8px 12px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                <span
+                  style="font-size:0.75rem; font-weight:600; color:var(--ibm-blue-60); display:flex; align-items:center; gap:6px;">
+                  🌐 View Details & Read Out In:
+                </span>
+                <div style="display:flex; gap:6px;">
+                  <button class="btn-action lang-select-link active" data-lang="en"
+                    style="padding:3px 8px; font-size:0.75rem;">🇬🇧 English</button>
+                  <button class="btn-action lang-select-link" data-lang="kn"
+                    style="padding:3px 8px; font-size:0.75rem;">🇮🇳 ಕನ್ನಡ</button>
+                  <button class="btn-action lang-select-link" data-lang="ml"
+                    style="padding:3px 8px; font-size:0.75rem;">🇮🇳 മലയാളം</button>
+                </div>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <span id="linkVerdictBadge" class="badge badge-dos" style="font-size:0.85rem;">FRAUDULENT / MALICIOUS
+                  LINK</span>
+                <span id="linkRiskScore"
+                  style="font-family:var(--font-mono); font-weight:600; color:var(--cds-support-error);">Risk Score:
+                  99%</span>
+              </div>
+
+              <div style="font-size:0.85rem; font-weight:600; color:var(--cds-text-primary); margin-bottom:4px;">
+                Threat Type: <span id="linkFraudType" style="color:var(--ibm-blue-60);">Fake Banking & Credential
+                  Harvesting Phishing</span>
+              </div>
+              <div
+                style="font-size:0.75rem; color:var(--cds-text-helper); font-family:var(--font-mono); margin-bottom:12px;">
+                Target Host: <span id="linkHostname">192.168.1.10</span>
+              </div>
+
+              <!-- DANGER / WHAT HAPPENS IF YOU OPEN THIS LINK BOX -->
+              <div id="linkRiskBox" class="risk-warning-box">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                  <span style="font-size:1.1rem;">⚠️</span>
+                  <strong id="linkRiskTitle"
+                    style="font-size:0.85rem; color:var(--cds-support-error); text-transform:uppercase; letter-spacing:0.5px;">
+                    What Happens If You Open This Link? (Risk Assessment)
+                  </strong>
+                </div>
+                <p id="linkRiskDesc"
+                  style="font-size:0.8rem; color:var(--cds-text-primary); margin-bottom:10px; line-height:1.5;"></p>
+
+                <div
+                  style="font-size:0.72rem; font-family:var(--font-mono); text-transform:uppercase; color:var(--cds-text-helper); margin-bottom:6px;">
+                  Direct Consequences of Opening:
+                </div>
+                <div id="linkConsequencesList"></div>
+              </div>
+
+              <!-- PROTECTIVE ACTION BOX -->
+              <div
+                style="background:var(--cds-layer-01); border:1px solid var(--cds-border-subtle); padding:10px 14px; margin-bottom:12px;">
+                <div
+                  style="font-size:0.75rem; font-weight:700; color:var(--cds-text-primary); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">
+                  🛡️ Recommended Protective Action (What You Must Do):
+                </div>
+                <div id="linkProtectiveActionsList"></div>
+              </div>
+
+              <!-- TECHNICAL EVIDENCE LIST -->
+              <div
+                style="font-size:0.75rem; color:var(--cds-text-helper); font-family:var(--font-mono); margin-bottom:4px; text-transform:uppercase;">
+                Flagged Technical Red Flags:
+              </div>
+              <ul id="linkTechnicalFlagsList"
+                style="font-size:0.8rem; color:var(--cds-text-secondary); padding-left:18px; margin-bottom:14px; line-height:1.5;">
+              </ul>
+
+              <!-- MULTILINGUAL SPOKEN AUDIO READOUT -->
+              <div
+                style="background:#ffffff; border:1px solid var(--cds-border-subtle); padding:10px 12px; font-size:0.82rem;">
+                <div style="margin-bottom:8px;">
+                  <strong style="color:var(--ibm-blue-60);">Spoken Risk Verdict:</strong> <span
+                    id="linkSpokenText"></span>
+                </div>
+                <div
+                  style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; border-top:1px dashed var(--cds-border-subtle); padding-top:8px;">
+                  <span style="font-size:0.72rem; color:var(--cds-text-helper); font-family:var(--font-mono);">Read
+                    Aloud In:</span>
+                  <button class="btn-action" id="btnLinkSpeakEn" style="padding:3px 8px; font-size:0.72rem;">🔊
+                    English</button>
+                  <button class="btn-action" id="btnLinkSpeakKn" style="padding:3px 8px; font-size:0.72rem;">🔊
+                    ಕನ್ನಡದಲ್ಲಿ ಕೇಳಿ</button>
+                  <button class="btn-action" id="btnLinkSpeakMl" style="padding:3px 8px; font-size:0.72rem;">🔊
+                    മലയാളത്തിൽ കേൾക്കുക</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ========================================================= -->
+          <!-- SUB-PANEL 2: SCAM MESSAGE TEXT INSPECTOR -->
+          <!-- ========================================================= -->
+          <div id="messageSubPanel" style="display:none;">
+            <p style="font-size:0.82rem; color:var(--cds-text-secondary); margin-bottom:12px; line-height:1.4;">
+              Paste suspicious SMS or WhatsApp message text in English, Kannada, or Malayalam. Evaluates urgency
+              triggers, fake sender patterns, and embedded links.
+            </p>
+
+            <div class="form-group">
+              <label>Message Content / Text:</label>
+              <textarea id="messageInput" rows="3" class="form-control"
+                placeholder="Paste incoming SMS text (English, Kannada, or Malayalam)..."></textarea>
+            </div>
+
+            <!-- Presets for Testing -->
+            <div style="margin-bottom:12px;">
+              <span style="font-size:0.72rem; color:var(--cds-text-helper); font-family:var(--font-mono);">Sample
+                Message Scenarios:</span>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
+                <button class="prompt-chip" id="presetElectricityKn">⚡ ವಿದ್ಯುತ್ ಕಡಿತ ವಂಚನೆ (KN)</button>
+                <button class="prompt-chip" id="presetBankKycMl">🏦 ബാങ്ക് അക്കൗണ്ട് KYC (ML)</button>
+                <button class="prompt-chip" id="presetJobScamEn">💼 Part-Time Job Scam (EN)</button>
+                <button class="prompt-chip" id="presetBenignEn">✓ Verified Normal SMS</button>
+              </div>
+            </div>
+
+            <!-- Action Button -->
+            <button class="btn-action btn-primary" id="btnAnalyzeMessage"
+              style="width:100%; justify-content:center; padding:10px;">
+              🔍 Analyze Message Threat & Verify Red Flags
+            </button>
+
+            <!-- Result Card for Message -->
+            <div id="scamResultCard" class="result-card" style="display:none; margin-top:16px;">
+
+              <!-- Language Switcher Bar for Message Threat Details & Audio -->
+              <div class="result-lang-bar"
+                style="background:#edf5ff; border:1px solid #c9deff; padding:8px 12px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                <span
+                  style="font-size:0.75rem; font-weight:600; color:var(--ibm-blue-60); display:flex; align-items:center; gap:6px;">
+                  🌐 View Details & Read Out In:
+                </span>
+                <div style="display:flex; gap:6px;">
+                  <button class="btn-action lang-select-msg active" data-lang="en"
+                    style="padding:3px 8px; font-size:0.75rem;">🇬🇧 English</button>
+                  <button class="btn-action lang-select-msg" data-lang="kn"
+                    style="padding:3px 8px; font-size:0.75rem;">🇮🇳 ಕನ್ನಡ</button>
+                  <button class="btn-action lang-select-msg" data-lang="ml"
+                    style="padding:3px 8px; font-size:0.75rem;">🇮🇳 മലയാളം</button>
+                </div>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <span id="scamVerdictBadge" class="badge badge-dos" style="font-size:0.85rem;">SCAM / FRAUD
+                  DETECTED</span>
+                <span id="scamConfidence"
+                  style="font-family:var(--font-mono); font-weight:600; color:var(--cds-support-error);">Risk:
+                  95%</span>
+              </div>
+              <div style="font-size:0.85rem; font-weight:600; color:var(--cds-text-primary); margin-bottom:6px;">
+                Category: <span id="scamCategoryTitle" style="color:var(--ibm-blue-60);">Electricity Bill Cutoff
+                  Scam</span>
+              </div>
+
+              <div
+                style="font-size:0.75rem; color:var(--cds-text-helper); font-family:var(--font-mono); margin-bottom:4px; text-transform:uppercase;">
+                Flagged Threat Indicators:</div>
+              <ul id="scamRedFlagsList"
+                style="font-size:0.8rem; color:var(--cds-text-secondary); padding-left:18px; margin-bottom:12px; line-height:1.5;">
+              </ul>
+
+              <!-- Embedded Link Risk Box if present -->
+              <div id="msgEmbeddedLinkBox" class="risk-warning-box" style="display:none; margin-bottom:12px;">
+                <div
+                  style="font-size:0.78rem; font-weight:700; color:var(--cds-support-error); text-transform:uppercase; margin-bottom:4px;">
+                  ⚠️ Risk of Opening Embedded Link:
+                </div>
+                <div id="msgEmbeddedLinkDesc" style="font-size:0.78rem; line-height:1.4;"></div>
+              </div>
+
+              <!-- MULTILINGUAL SPOKEN AUDIO READOUT -->
+              <div
+                style="background:#ffffff; border:1px solid var(--cds-border-subtle); padding:10px 12px; font-size:0.82rem;">
+                <div style="margin-bottom:8px;">
+                  <strong style="color:var(--ibm-blue-60);">Spoken Verdict:</strong> <span id="scamSpokenText"></span>
+                </div>
+                <div
+                  style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; border-top:1px dashed var(--cds-border-subtle); padding-top:8px;">
+                  <span style="font-size:0.72rem; color:var(--cds-text-helper); font-family:var(--font-mono);">Read
+                    Aloud In:</span>
+                  <button class="btn-action" id="btnMsgSpeakEn" style="padding:3px 8px; font-size:0.72rem;">🔊
+                    English</button>
+                  <button class="btn-action" id="btnMsgSpeakKn" style="padding:3px 8px; font-size:0.72rem;">🔊
+                    ಕನ್ನಡದಲ್ಲಿ ಕೇಳಿ</button>
+                  <button class="btn-action" id="btnMsgSpeakMl" style="padding:3px 8px; font-size:0.72rem;">🔊
+                    മലയാളത്തിൽ കേൾക്കുക</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ========================================================= -->
+          <!-- SUB-PANEL 3: QR CODE THREAT SCANNER -->
+          <!-- ========================================================= -->
+          <div id="qrSubPanel" style="display:none;">
+            <p style="font-size:0.82rem; color:var(--cds-text-secondary); margin-bottom:12px; line-height:1.4;">
+              Upload an image of a suspicious payment or promotional QR code. Decodes the embedded target URL and
+              performs a full threat and risk of opening analysis.
+            </p>
+
+            <div
+              style="background:var(--cds-layer-01); border:1px dashed var(--cds-border-strong); padding:14px; margin-bottom:14px; display:flex; flex-direction:column; gap:10px;">
+              <span style="font-size:0.78rem; color:var(--cds-text-secondary); font-family:var(--font-mono);">Select QR
+                Code Image (PNG / JPG):</span>
+              <input type="file" id="qrUploadInput" accept="image/*"
+                style="font-size:0.8rem; color:var(--cds-text-primary);">
+              <div style="display:flex; gap:8px;">
+                <button class="btn-action btn-primary" id="btnScanQR" style="padding:8px 16px; font-size:0.8rem;">
+                  📷 Scan QR Image & Analyze Threat
+                </button>
+              </div>
+            </div>
+
+            <!-- Ready Sample QRs -->
+            <div style="margin-bottom:14px;">
+              <span style="font-size:0.72rem; color:var(--cds-text-helper); font-family:var(--font-mono);">Ready Demo QR
+                Test Scenarios:</span>
+              <div style="font-size:0.75rem; color:var(--cds-text-secondary); margin-top:4px; line-height:1.5;">
+                Sample QRs generated in <code>data/sample_qrs/</code>:
+                <br>&bull; <strong>phishing_bank_kyc_qr.png</strong> (Fake SBI KYC Phishing)
+                <br>&bull; <strong>upi_reverse_scam_qr.png</strong> (Fake Refund UPI Collect Trap)
+                <br>&bull; <strong>safe_bescom_portal_qr.png</strong> (Official BESCOM Portal)
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- SECTION 2: CYBER INCIDENT GUIDANCE & 1930 COMPLAINT HELPER -->
+        <div id="incidentHelperSection" style="display:none;">
+
+          <!-- Golden Hour Notice Banner -->
+          <div
+            style="background:#fff8e1; border-left:4px solid var(--cds-support-warning); padding:10px 14px; margin-bottom:14px; font-size:0.8rem; line-height:1.4; color:#744210;">
+            <strong>⚠️ GOLDEN HOUR PROTOCOL:</strong> Dial <strong>Toll-Free Helpline 1930</strong> immediately within 2
+            to 4 hours of unauthorized transaction to freeze funds across banking chains.
+          </div>
+
+          <form id="complaintForm">
+            <div class="form-group">
+              <label>Incident Type:</label>
+              <select id="incType" class="form-control">
+                <option value="UPI Payment / QR Scam">UPI Payment / QR Scam (GPay, PhonePe, Paytm)</option>
+                <option value="Bank Account / NetBanking Phishing">Bank Account / NetBanking Phishing (KYC / Debit Card)
+                </option>
+                <option value="Part-Time Job / Task Investment Fraud">Part-Time Job / Task Investment Fraud (Telegram /
+                  YouTube)</option>
+                <option value="Electricity / Utility Bill Fraud">Electricity / Utility Bill Disconnection Fraud</option>
+                <option value="Sextortion / Digital Blackmail">Sextortion / Digital Blackmail & Harassment</option>
+              </select>
+            </div>
+
+            <div class="form-row-2col" style="display:flex; gap:10px;">
+              <div class="form-group" style="flex:1;">
+                <label>Victim / Complainant Name:</label>
+                <input type="text" id="incName" class="form-control" value="Kiran Kumar" required>
+              </div>
+              <div class="form-group" style="flex:1;">
+                <label>Contact Phone:</label>
+                <input type="text" id="incPhone" class="form-control" value="9876543210" required>
+              </div>
+            </div>
+
+            <div class="form-row-2col" style="display:flex; gap:10px;">
+              <div class="form-group" style="flex:1;">
+                <label>Victim Bank / App:</label>
+                <input type="text" id="incBank" class="form-control" value="SBI / PhonePe" required>
+              </div>
+              <div class="form-group" style="flex:1;">
+                <label>Amount Lost (INR):</label>
+                <input type="number" id="incAmount" class="form-control" value="18500" required>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Transaction UTR / Reference ID:</label>
+              <input type="text" id="incUTR" class="form-control" value="UTR490218931204" required>
+            </div>
+
+            <div class="form-group">
+              <label>Suspect Phone / UPI ID / Account:</label>
+              <input type="text" id="incSuspect" class="form-control" value="9812345678 (UPI: scammer@okaxis)" required>
+            </div>
+
+            <div class="form-group">
+              <label>Incident Narrative / Brief Summary:</label>
+              <textarea id="incNarrative" rows="2" class="form-control"
+                required>Received SMS threatening electricity disconnection; caller asked to transfer Rs 10 via app, which debited Rs 18,500.</textarea>
+            </div>
+
+            <button type="submit" class="btn-action btn-primary"
+              style="width:100%; justify-content:center; padding:10px;">
+              📝 Generate Official Cybercrime Complaint Draft (1930 / cybercrime.gov.in)
+            </button>
+          </form>
+
+          <!-- Generated Complaint Draft Container -->
+          <div id="complaintDraftCard" class="result-card success" style="display:none; margin-top:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span class="badge badge-normal" style="font-size:0.85rem;">COMPLAINT DRAFT GENERATED</span>
+              <button class="btn-action" id="btnCopyComplaint" style="padding:4px 10px; font-size:0.75rem;">📋 Copy to
+                Clipboard</button>
+            </div>
+            <pre id="complaintDraftText"
+              style="font-family:var(--font-mono); font-size:0.75rem; background:#ffffff; padding:12px; border:1px solid var(--cds-border-subtle); max-height:220px; overflow-y:auto; white-space:pre-wrap;"></pre>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Column 3: Audit Intelligence & Recent Logs -->
+    <section class="card" id="colAudit">
+      <div class="card-header">
+        <h2>📜 Threat & Complaint Audit Log</h2>
+        <span class="header-sub">SQLite Store</span>
+      </div>
+      <div class="card-body">
+
+        <div
+          style="font-size:0.74rem; color:var(--cds-text-helper); font-family:var(--font-mono); margin-bottom:8px; text-transform:uppercase;">
+          Recent Scanned Messages & Complaints (Click to hear readout):
+        </div>
+        <div id="auditLogContainer" style="max-height: 250px; overflow-y: auto;">
+          <!-- Dynamically populated items -->
+        </div>
+
+        <!-- Detail Breakdown Panel -->
+        <div class="shap-panel">
+          <h3 id="auditDetailTitle">Inspection Details</h3>
+          <p style="font-size:0.75rem; color:var(--cds-text-helper); margin-bottom:8px; line-height:1.4;">
+            Identified red-flags and statutory references:
+          </p>
+          <div id="auditDetailContent">
+            <p style="font-size:0.8rem; color:var(--cds-text-helper);">Select an item from above to review its full
+              findings.</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar (IBM Carbon Phone UI) -->
+  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobile Navigation">
+    <button class="mobile-nav-btn active" data-target="scan">
+      <span class="nav-icon">🔗</span>
+      <span>Scan</span>
+    </button>
+    <button class="mobile-nav-btn" data-target="chat">
+      <span class="nav-icon">🎙️</span>
+      <span>AI Chat</span>
+    </button>
+    <button class="mobile-nav-btn" data-target="incident">
+      <span class="nav-icon">🚨</span>
+      <span>1930 Help</span>
+    </button>
+    <button class="mobile-nav-btn" data-target="audit">
+      <span class="nav-icon">📜</span>
+      <span>History</span>
+    </button>
+  </nav>
+
+  <!-- Modal: Model Evaluation & Benchmark Metrics -->
+  <div class="modal-overlay" id="metricsModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>📈 TF-IDF Multilingual Classifier Performance</h2>
+        <button class="btn-close" id="btnCloseMetricsModal">&times;</button>
+      </div>
+      <div>
+        <p style="font-size:0.85rem; color:var(--cds-text-secondary); margin-bottom:14px;">
+          Classification performance on stratified test partition across English, Kannada, and Malayalam scam samples:
+        </p>
+        <div style="overflow-x:auto; margin-bottom:18px;">
+          <table style="width:100%; border-collapse:collapse; font-size:0.8rem; text-align:left;">
+            <thead>
+              <tr style="background:var(--cds-layer-01); border-bottom:1px solid var(--cds-border-subtle);">
+                <th style="padding:8px 12px;">Architecture</th>
+                <th style="padding:8px 12px;">Accuracy</th>
+                <th style="padding:8px 12px;">Precision</th>
+                <th style="padding:8px 12px;">Recall</th>
+                <th style="padding:8px 12px;">F1-Score</th>
+              </tr>
+            </thead>
+            <tbody id="metricsTableBody">
+              <!-- Dynamically populated rows -->
+            </tbody>
+          </table>
+        </div>
+        <div
+          style="background:var(--cds-layer-01); padding:12px; border-left:3px solid var(--ibm-blue-60); font-size:0.8rem; line-height:1.5;">
+          <strong>Methodology Note:</strong> Sublinear TF-IDF vectorization coupled with Multinomial Naive Bayes
+          effectively separates adversarial trigger words across Kannada, Malayalam, and English scripts, with
+          rule-based heuristics capturing domain-specific urgency indicators.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="/static/js/avatar.js?v=4.5.0"></script>
+  <script src="/static/js/speech.js?v=4.5.0"></script>
+  <script src="/static/js/dashboard.js?v=4.5.0"></script>
+</body>
+
+</html>

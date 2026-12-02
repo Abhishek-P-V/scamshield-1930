@@ -1,0 +1,50 @@
+{
+  "model_name": "TF-IDF + Multinomial Naive Bayes",
+  "accuracy": 1.0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1_score": 1.0,
+  "confusion_matrix": [
+    [
+      195,
+      0
+    ],
+    [
+      0,
+      181
+    ]
+  ],
+  "test_samples": 376,
+  "languages_supported": [
+    "en",
+    "kn",
+    "ml"
+  ],
+  "classification_report": {
+    "Legitimate (Ham)": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 195.0
+    },
+    "Scam / Fraud": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 181.0
+    },
+    "accuracy": 1.0,
+    "macro avg": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 376.0
+    },
+    "weighted avg": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 376.0
+    }
+  }
+}
