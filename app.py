@@ -90,7 +90,9 @@ class TTSRequest(BaseModel):
 
 @app.get("/", tags=["Dashboard"])
 def serve_dashboard():
-    index_file = static_dir / "index.html"
+    index_file = BASE_DIR / "index.html"
+    if not index_file.exists():
+        index_file = static_dir / "index.html"
     if not index_file.exists():
         raise HTTPException(status_code=404, detail="Dashboard UI not found.")
     return FileResponse(

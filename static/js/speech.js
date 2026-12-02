@@ -93,6 +93,11 @@ class SpeechEngine {
     const normLang = (lang || 'en').toLowerCase().slice(0, 2);
     const requestId = ++this.speakRequestId;
 
+    if (window.__IS_STATIC_HOST__) {
+      this._fallbackBrowserSpeak(text, normLang);
+      return;
+    }
+
     // Primary: Backend Neural TTS (/api/tts) for accurate Kannada, Malayalam & English voice
     try {
       const response = await fetch('/api/tts', {
