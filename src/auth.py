@@ -15,6 +15,7 @@ from src.db import (
     get_session_user,
     delete_session,
     create_user,
+    log_auth_event,
 )
 
 ROLE_PERMISSIONS = {
@@ -53,15 +54,42 @@ ROLE_PERMISSIONS = {
 }
 
 
-def authenticate_user(username: str, password: str) -> Dict[str, Any]:
+def authenticate_user(username: str, password: str, ip_address: str = "127.0.0.1") -> Dict[str, Any]:
     user = get_user_by_username(username)
     if not user or not verify_password(password, user["password_hash"]):
+        log_auth_event(
+            user_id=user["id"] if user else None,
+            username=username.strip() or "unknown",
+            full_name=user["full_name"] if user else "Unregistered Attempt",
+            role=user["role"] if user else "unknown",
+            event_type="LOGIN_FAILED",
+            ip_address=ip_address,
+            details="Invalid password or unknown username",
+        )
         raise HTTPException(status_code=401, detail="Invalid username or password.")
     if not user["is_active"]:
+        log_auth_event(
+            user_id=user["id"],
+            username=user["username"],
+            full_name=user["full_name"],
+            role=user["role"],
+            event_type="LOGIN_FAILED",
+            ip_address=ip_address,
+            details="Account disabled by Administrator",
+        )
         raise HTTPException(status_code=403, detail="Account is disabled. Contact System Administrator.")
 
-    token = create_session(user["id"])
+    token = create_session(user["id"], ip_address=ip_address)
     role = user["role"]
+    log_auth_event(
+        user_id=user["id"],
+        username=user["username"],
+        full_name=user["full_name"],
+        role=role,
+        event_type="LOGIN_SUCCESS",
+        ip_address=ip_address,
+        details=f"Signed in as {role.upper()}",
+    )
     return {
         "token": token,
         "user": {
@@ -74,13 +102,22 @@ def authenticate_user(username: str, password: str) -> Dict[str, Any]:
     }
 
 
-def register_citizen_account(username: str, password: str, full_name: str) -> Dict[str, Any]:
+def register_citizen_account(username: str, password: str, full_name: str, ip_address: str = "127.0.0.1") -> Dict[str, Any]:
     try:
         user = create_user(username=username, password=password, full_name=full_name, role="citizen")
     except ValueError as err:
         raise HTTPException(status_code=400, detail=str(err))
 
-    token = create_session(user["id"])
+    token = create_session(user["id"], ip_address=ip_address)
+    log_auth_event(
+        user_id=user["id"],
+        username=user["username"],
+        full_name=user["full_name"],
+        role="citizen",
+        event_type="REGISTER",
+        ip_address=ip_address,
+        details="Self-registered new CITIZEN account",
+    )
     return {
         "token": token,
         "user": {
@@ -117,5 +154,14 @@ def require_roles(*allowed_roles: str) -> Callable:
     return _dependency
 
 
-def logout_session(token: str) -> None:
-    delete_session(token)
+def logout_session(user: Dict[str, Any], ip_address: str = "127.0.0.1") -> None:
+    delete_session(user.get("token", ""))
+    log_auth_event(
+        user_id=user.get("id"),
+        username=user.get("username", "unknown"),
+        full_name=user.get("full_name", ""),
+        role=user.get("role", "unknown"),
+        event_type="LOGOUT",
+        ip_address=ip_address,
+        details="User signed out",
+    )

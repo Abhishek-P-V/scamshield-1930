@@ -20,6 +20,42 @@
   const STORAGE_COMPLAINTS_KEY = 'scamshield_static_complaints_v2';
   const STORAGE_USERS_KEY = 'scamshield_static_users_v1';
   const STORAGE_SESSIONS_KEY = 'scamshield_static_sessions_v1';
+  const STORAGE_LOGIN_LOGS_KEY = 'scamshield_static_login_logs_v1';
+  const STORAGE_VICTIM_CONTACTS_KEY = 'scamshield_static_contacts_v1';
+
+  function getStoredLoginLogs() {
+    try {
+      const raw = localStorage.getItem(STORAGE_LOGIN_LOGS_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return [];
+  }
+
+  function appendLoginLog(entry) {
+    const logs = getStoredLoginLogs();
+    logs.unshift(Object.assign({
+      id: logs.length + 1,
+      timestamp: new Date().toLocaleString(),
+      ip_address: '127.0.0.1'
+    }, entry));
+    try { localStorage.setItem(STORAGE_LOGIN_LOGS_KEY, JSON.stringify(logs.slice(0, 100))); } catch (e) {}
+  }
+
+  function getStoredContacts() {
+    try {
+      const raw = localStorage.getItem(STORAGE_VICTIM_CONTACTS_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return [];
+  }
+
+  function appendVictimContact(entry) {
+    const list = getStoredContacts();
+    const cid = list.length + 1;
+    list.unshift(Object.assign({ contact_id: cid, timestamp: new Date().toLocaleString() }, entry));
+    try { localStorage.setItem(STORAGE_VICTIM_CONTACTS_KEY, JSON.stringify(list)); } catch (e) {}
+    return cid;
+  }
 
   function getStoredUsers() {
     try {
@@ -724,12 +760,19 @@ Reported Category      : ${payload.incident_type}
       const user = getStoredUsers().find(
         u => u.username.toLowerCase() === (payload.username || '').trim().toLowerCase() && u.password === payload.password
       );
-      if (!user) return jsonResponse({ detail: 'Invalid username or password.' }, 401);
-      if (!user.is_active) return jsonResponse({ detail: 'Account disabled by Administrator.' }, 403);
+      if (!user) {
+        appendLoginLog({ username: payload.username || 'unknown', full_name: 'Unregistered Attempt', role: 'unknown', event_type: 'LOGIN_FAILED', details: 'Invalid credentials' });
+        return jsonResponse({ detail: 'Invalid username or password.' }, 401);
+      }
+      if (!user.is_active) {
+        appendLoginLog({ username: user.username, full_name: user.full_name, role: user.role, event_type: 'LOGIN_FAILED', details: 'Account disabled' });
+        return jsonResponse({ detail: 'Account disabled by Administrator.' }, 403);
+      }
       const token = 'static_' + Math.random().toString(36).slice(2) + Date.now();
       const sessions = getStoredSessions();
       sessions[token] = user.id;
       saveSessions(sessions);
+      appendLoginLog({ username: user.username, full_name: user.full_name, role: user.role, event_type: 'LOGIN_SUCCESS', details: `Signed in as ${user.role.toUpperCase()}` });
       return jsonResponse({ token, user: { id: user.id, username: user.username, full_name: user.full_name, role: user.role } });
     }
     if (url.startsWith('/api/auth/register')) {
@@ -749,6 +792,7 @@ Reported Category      : ${payload.incident_type}
       const sessions = getStoredSessions();
       sessions[token] = newUser.id;
       saveSessions(sessions);
+      appendLoginLog({ username: newUser.username, full_name: newUser.full_name, role: 'citizen', event_type: 'REGISTER', details: 'Self-registered CITIZEN account' });
       return jsonResponse({ token, user: { id: newUser.id, username: newUser.username, full_name: newUser.full_name, role: 'citizen' } });
     }
     if (url.startsWith('/api/auth/me')) {
@@ -762,6 +806,7 @@ Reported Category      : ${payload.incident_type}
         const sessions = getStoredSessions();
         delete sessions[u.token];
         saveSessions(sessions);
+        appendLoginLog({ username: u.username, full_name: u.full_name, role: u.role, event_type: 'LOGOUT', details: 'User signed out' });
       }
       return jsonResponse({ status: 'logged_out' });
     }
@@ -770,6 +815,45 @@ Reported Category      : ${payload.incident_type}
     const activeUser = resolveSessionUser(init);
     if (!url.startsWith('/api/tts') && !activeUser) {
       return jsonResponse({ detail: 'Authentication required.' }, 401);
+    }
+
+    if (url.startsWith('/api/admin/login-logs')) {
+      if (activeUser.role !== 'admin') return jsonResponse({ detail: 'Admin access required.' }, 403);
+      const params = new URLSearchParams(url.split('?')[1] || '');
+      const roleFilter = params.get('role');
+      const allLogs = getStoredLoginLogs();
+      const logs = roleFilter && ['citizen', 'officer', 'admin'].includes(roleFilter)
+        ? allLogs.filter(l => l.role === roleFilter)
+        : allLogs;
+      const sessionsObj = getStoredSessions();
+      const users = getStoredUsers();
+      const activeSessions = Object.entries(sessionsObj).map(([tok, uid], i) => {
+        const usr = users.find(x => x.id === uid) || {};
+        return { session_id: i + 1, token_key: tok, user_id: uid, username: usr.username || 'user', full_name: usr.full_name || '', role: usr.role || 'citizen', created_at: 'Active', ip_address: '127.0.0.1' };
+      });
+      return jsonResponse({
+        logs,
+        summary: {
+          total_logins: allLogs.filter(l => l.event_type === 'LOGIN_SUCCESS').length,
+          officer_logins: allLogs.filter(l => l.event_type === 'LOGIN_SUCCESS' && l.role === 'officer').length,
+          citizen_logins: allLogs.filter(l => l.event_type === 'LOGIN_SUCCESS' && l.role === 'citizen').length,
+          admin_logins: allLogs.filter(l => l.event_type === 'LOGIN_SUCCESS' && l.role === 'admin').length,
+          failed_logins: allLogs.filter(l => l.event_type === 'LOGIN_FAILED').length,
+          active_sessions: activeSessions.length
+        },
+        active_sessions: activeSessions
+      });
+    }
+    if (/^\/api\/admin\/sessions\/\d+/.test(url)) {
+      if (activeUser.role !== 'admin') return jsonResponse({ detail: 'Admin access required.' }, 403);
+      const sid = parseInt(url.split('/').pop(), 10);
+      const sessionsObj = getStoredSessions();
+      const keys = Object.keys(sessionsObj);
+      if (keys[sid - 1]) {
+        delete sessionsObj[keys[sid - 1]];
+        saveSessions(sessionsObj);
+      }
+      return jsonResponse({ status: 'revoked', session_id: sid });
     }
 
     if (url.startsWith('/api/admin/users')) {
@@ -822,6 +906,31 @@ Reported Category      : ${payload.incident_type}
       list[idx].status = payload.status;
       saveComplaints(list);
       return jsonResponse({ status: 'updated', complaint_id: cid, new_status: payload.status });
+    }
+    if (/^\/api\/complaints\/\d+\/contacts/.test(url)) {
+      if (activeUser.role !== 'officer' && activeUser.role !== 'admin') {
+        return jsonResponse({ detail: 'Officer or Admin access required.' }, 403);
+      }
+      const cid = parseInt(url.split('/')[3], 10);
+      return jsonResponse({ contacts: getStoredContacts().filter(c => c.complaint_id === cid) });
+    }
+    if (/^\/api\/complaints\/\d+\/contact/.test(url)) {
+      if (activeUser.role !== 'officer' && activeUser.role !== 'admin') {
+        return jsonResponse({ detail: 'Officer or Admin access required.' }, 403);
+      }
+      const cid = parseInt(url.split('/')[3], 10);
+      appendVictimContact({
+        complaint_id: cid,
+        officer_username: activeUser.username,
+        officer_name: activeUser.full_name,
+        channel: payload.channel || 'Phone Call',
+        message_to_victim: payload.message_to_victim || ''
+      });
+      return jsonResponse({
+        status: 'contact_logged',
+        complaint_id: cid,
+        contacts: getStoredContacts().filter(c => c.complaint_id === cid)
+      });
     }
 
     if (url.startsWith('/api/detect/link')) {

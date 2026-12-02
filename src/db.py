@@ -65,7 +65,43 @@ def init_db():
             user_id INTEGER NOT NULL,
             created_at TEXT NOT NULL,
             expires_at TEXT NOT NULL,
+            ip_address TEXT DEFAULT '127.0.0.1',
             FOREIGN KEY (user_id) REFERENCES users(id)
+        )
+    """)
+
+    # Safely add ip_address if upgrading existing DB
+    cursor.execute("PRAGMA table_info(sessions)")
+    session_cols = {r[1] for r in cursor.fetchall()}
+    if "ip_address" not in session_cols:
+        cursor.execute("ALTER TABLE sessions ADD COLUMN ip_address TEXT DEFAULT '127.0.0.1'")
+
+    # Login & Authentication Audit Logs Table (Who logged in as Citizen/Officer/Admin)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS login_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            timestamp TEXT NOT NULL,
+            user_id INTEGER,
+            username TEXT NOT NULL,
+            full_name TEXT NOT NULL,
+            role TEXT NOT NULL,
+            event_type TEXT NOT NULL, -- 'LOGIN_SUCCESS', 'LOGIN_FAILED', 'LOGOUT', 'REGISTER'
+            ip_address TEXT DEFAULT '127.0.0.1',
+            details TEXT DEFAULT ''
+        )
+    """)
+
+    # Officer-to-Victim Contact & Response Logs Table
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS victim_contacts (
+            contact_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            complaint_id INTEGER NOT NULL,
+            officer_username TEXT NOT NULL,
+            officer_name TEXT NOT NULL,
+            channel TEXT NOT NULL, -- 'Phone Call', 'SMS / WhatsApp', 'Portal Notice'
+            message_to_victim TEXT NOT NULL,
+            timestamp TEXT NOT NULL,
+            FOREIGN KEY (complaint_id) REFERENCES incident_complaints(complaint_id)
         )
     """)
 
@@ -349,15 +385,15 @@ def update_user_role(user_id: int, role: str) -> bool:
     return updated
 
 
-def create_session(user_id: int, ttl_hours: int = 24) -> str:
+def create_session(user_id: int, ip_address: str = "127.0.0.1", ttl_hours: int = 24) -> str:
     token = secrets.token_urlsafe(32)
     now = datetime.now()
     expires = now + timedelta(hours=ttl_hours)
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute(
-        "INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
-        (token, user_id, now.strftime("%Y-%m-%d %H:%M:%S"), expires.strftime("%Y-%m-%d %H:%M:%S")),
+        "INSERT INTO sessions (token, user_id, created_at, expires_at, ip_address) VALUES (?, ?, ?, ?, ?)",
+        (token, user_id, now.strftime("%Y-%m-%d %H:%M:%S"), expires.strftime("%Y-%m-%d %H:%M:%S"), ip_address or "127.0.0.1"),
     )
     conn.commit()
     conn.close()
@@ -420,3 +456,149 @@ def update_complaint_status(complaint_id: int, status: str) -> bool:
     conn.commit()
     conn.close()
     return updated
+
+
+# =============================================================================
+# Login Audit & Officer Victim-Contact Logging
+# =============================================================================
+
+def log_auth_event(
+    user_id: Optional[int],
+    username: str,
+    full_name: str,
+    role: str,
+    event_type: str,
+    ip_address: str = "127.0.0.1",
+    details: str = "",
+) -> int:
+    conn = get_connection()
+    cursor = conn.cursor()
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    cursor.execute(
+        """
+        INSERT INTO login_logs (timestamp, user_id, username, full_name, role, event_type, ip_address, details)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (now_str, user_id, username, full_name, role, event_type, ip_address or "127.0.0.1", details),
+    )
+    log_id = cursor.lastrowid
+    conn.commit()
+    conn.close()
+    return log_id
+
+
+def get_login_logs(role_filter: Optional[str] = None, limit: int = 60) -> List[Dict[str, Any]]:
+    conn = get_connection()
+    cursor = conn.cursor()
+    if role_filter and role_filter.lower() in VALID_ROLES:
+        cursor.execute(
+            "SELECT * FROM login_logs WHERE LOWER(role) = LOWER(?) ORDER BY id DESC LIMIT ?",
+            (role_filter.lower(), limit),
+        )
+    else:
+        cursor.execute("SELECT * FROM login_logs ORDER BY id DESC LIMIT ?", (limit,))
+    rows = cursor.fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def get_active_sessions() -> List[Dict[str, Any]]:
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute(
+        """
+        SELECT s.rowid AS session_id, u.id AS user_id, u.username, u.full_name, u.role,
+               s.created_at, s.expires_at, COALESCE(s.ip_address, '127.0.0.1') AS ip_address
+        FROM sessions s
+        JOIN users u ON u.id = s.user_id
+        WHERE s.expires_at >= ? AND u.is_active = 1
+        ORDER BY s.rowid DESC
+        """,
+        (now_str,),
+    )
+    rows = cursor.fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def revoke_session_by_id(session_id: int) -> bool:
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM sessions WHERE rowid = ?", (session_id,))
+    deleted = cursor.rowcount > 0
+    conn.commit()
+    conn.close()
+    return deleted
+
+
+def get_login_summary_stats() -> Dict[str, Any]:
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT COUNT(*) FROM login_logs WHERE event_type = 'LOGIN_SUCCESS'")
+    total_logins = cursor.fetchone()[0]
+
+    cursor.execute("SELECT COUNT(*) FROM login_logs WHERE event_type = 'LOGIN_SUCCESS' AND role = 'officer'")
+    officer_logins = cursor.fetchone()[0]
+
+    cursor.execute("SELECT COUNT(*) FROM login_logs WHERE event_type = 'LOGIN_SUCCESS' AND role = 'citizen'")
+    citizen_logins = cursor.fetchone()[0]
+
+    cursor.execute("SELECT COUNT(*) FROM login_logs WHERE event_type = 'LOGIN_SUCCESS' AND role = 'admin'")
+    admin_logins = cursor.fetchone()[0]
+
+    cursor.execute("SELECT COUNT(*) FROM login_logs WHERE event_type = 'LOGIN_FAILED'")
+    failed_logins = cursor.fetchone()[0]
+
+    cursor.execute("SELECT COUNT(*) FROM sessions WHERE expires_at >= ?", (now_str,))
+    active_sessions = cursor.fetchone()[0]
+
+    conn.close()
+    return {
+        "total_logins": total_logins,
+        "officer_logins": officer_logins,
+        "citizen_logins": citizen_logins,
+        "admin_logins": admin_logins,
+        "failed_logins": failed_logins,
+        "active_sessions": active_sessions,
+    }
+
+
+def log_victim_contact(
+    complaint_id: int,
+    officer_username: str,
+    officer_name: str,
+    channel: str,
+    message_to_victim: str,
+) -> int:
+    conn = get_connection()
+    cursor = conn.cursor()
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    cursor.execute(
+        """
+        INSERT INTO victim_contacts (complaint_id, officer_username, officer_name, channel, message_to_victim, timestamp)
+        VALUES (?, ?, ?, ?, ?, ?)
+        """,
+        (complaint_id, officer_username, officer_name, channel, message_to_victim, now_str),
+    )
+    cid = cursor.lastrowid
+    conn.commit()
+    conn.close()
+    return cid
+
+
+def get_victim_contacts(complaint_id: Optional[int] = None, limit: int = 50) -> List[Dict[str, Any]]:
+    conn = get_connection()
+    cursor = conn.cursor()
+    if complaint_id is not None:
+        cursor.execute(
+            "SELECT * FROM victim_contacts WHERE complaint_id = ? ORDER BY contact_id DESC LIMIT ?",
+            (complaint_id, limit),
+        )
+    else:
+        cursor.execute("SELECT * FROM victim_contacts ORDER BY contact_id DESC LIMIT ?", (limit,))
+    rows = cursor.fetchall()
+    conn.close()
+    return [dict(r) for r in rows]

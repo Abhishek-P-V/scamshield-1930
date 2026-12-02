@@ -10,7 +10,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="./static/css/style.css?v=5.0.0">
+  <link rel="stylesheet" href="./static/css/style.css?v=5.1.0">
   <link rel="icon"
     href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛡️</text></svg>">
 </head>
@@ -172,6 +172,22 @@
     </div>
   </header>
 
+  <!-- Role Navigation Bar (Shown for Officer & Admin; Citizen uses Citizen Workbench directly) -->
+  <nav class="role-page-bar" id="rolePageBar" style="display:none;">
+    <button class="role-page-btn" id="navBtnAdminLogins" data-view="admin-logins" style="display:none;">
+      🔐 Login Audit &amp; Sessions
+    </button>
+    <button class="role-page-btn" id="navBtnAdminUsers" data-view="admin-users" style="display:none;">
+      👥 Users &amp; Roles
+    </button>
+    <button class="role-page-btn" id="navBtnOfficerCases" data-view="officer">
+      👮 Reported Cases &amp; Victim Contact
+    </button>
+    <button class="role-page-btn" id="navBtnCitizenTools" data-view="citizen">
+      🔍 Threat Scanner &amp; AI Chat
+    </button>
+  </nav>
+
   <!-- Mobile Quick Language Bar (Visible in Phone UI) -->
   <div class="mobile-lang-bar" id="mobileLangBar">
     <span class="mobile-lang-label">🌐 LANGUAGE:</span>
@@ -182,8 +198,10 @@
     </div>
   </div>
 
-  <!-- Main Three-Column Dashboard Grid -->
-  <main class="dashboard-grid">
+  <!-- ===================================================================== -->
+  <!-- PAGE 1: CITIZEN WORKBENCH (Scam Detection, AI Chat & 1930 Reporting)  -->
+  <!-- ===================================================================== -->
+  <main class="dashboard-grid" id="citizenWorkspace">
 
     <!-- Column 1: Multilingual Conversational Voice Assistant -->
     <section class="card" id="colVoice">
@@ -678,22 +696,202 @@
           </div>
         </div>
 
-        <!-- Officer / Admin Case Triage Panel -->
-        <div id="officerComplaintsPanel" class="shap-panel" style="display:none; border-left:3px solid var(--ibm-blue-60); margin-top:14px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <h3 style="margin:0;">👮 Officer 1930 Complaint Triage</h3>
-            <span class="role-tag officer">OFFICER / ADMIN</span>
-          </div>
-          <p style="font-size:0.74rem; color:var(--cds-text-helper); margin-bottom:8px;">
-            Update citizen NCRP complaint statuses (Banking Lien / FIR / Resolved):
-          </p>
-          <div id="officerComplaintsList" style="max-height:200px; overflow-y:auto;"></div>
-        </div>
+        <!-- Officer / Admin Quick Hint inside Audit Log -->
+        <div id="officerComplaintsPanel" style="display:none;"></div>
 
       </div>
     </section>
 
   </main>
+
+  <!-- ===================================================================== -->
+  <!-- PAGE 2: CYBER OFFICER OPERATIONS DASHBOARD (Reported Cases & Contact) -->
+  <!-- ===================================================================== -->
+  <section id="officerWorkspace" class="role-workspace" style="display:none;">
+    <div class="workspace-kpi-strip">
+      <div class="kpi-card">
+        <span class="kpi-label">TOTAL REPORTED CASES</span>
+        <strong class="kpi-value" id="offKpiTotal">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">PENDING / ACTIVE TRIAGE</span>
+        <strong class="kpi-value" id="offKpiPending" style="color:var(--cds-support-warning);">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">LIEN / FIR INITIATED</span>
+        <strong class="kpi-value" id="offKpiLien" style="color:var(--ibm-blue-60);">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">TOTAL FRAUD REPORTED (INR)</span>
+        <strong class="kpi-value" id="offKpiAmount" style="color:var(--cds-support-error);">₹0</strong>
+      </div>
+    </div>
+
+    <div class="officer-grid">
+      <!-- Left: Citizen Reported Problems Queue -->
+      <div class="card">
+        <div class="card-header">
+          <h2>📥 Citizen-Reported Cyber Fraud Queue</h2>
+          <button class="btn-action" id="btnRefreshOfficerCases" style="padding:4px 10px; font-size:0.74rem;">🔄 Refresh</button>
+        </div>
+        <div class="card-body">
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">
+            <button class="prompt-chip off-filter-btn active" data-status="ALL" style="background:var(--ibm-blue-60); color:#fff;">All Reports</button>
+            <button class="prompt-chip off-filter-btn" data-status="DRAFT_GENERATED">New / Draft</button>
+            <button class="prompt-chip off-filter-btn" data-status="LIEN_INITIATED">Lien Initiated</button>
+            <button class="prompt-chip off-filter-btn" data-status="FIR_REGISTERED">FIR Registered</button>
+            <button class="prompt-chip off-filter-btn" data-status="RESOLVED">Resolved</button>
+          </div>
+          <div id="officerCasesList" style="max-height:560px; overflow-y:auto;"></div>
+        </div>
+      </div>
+
+      <!-- Right: Case Detail, Status Triage & Victim Contact Console -->
+      <div class="card">
+        <div class="card-header">
+          <h2 id="officerCaseDetailHeader">📞 Victim Contact &amp; Case Action Desk</h2>
+          <span class="role-tag officer">1930 RESPONSE</span>
+        </div>
+        <div class="card-body" id="officerCaseDetailBody">
+          <div style="padding:28px 16px; text-align:center; color:var(--cds-text-helper); font-size:0.85rem;">
+            Select a reported problem from the queue on the left to inspect full details and contact the victim directly.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- PAGE 3: SYSTEM ADMIN GOVERNANCE (Login Info, Sessions & RBAC Users)   -->
+  <!-- ===================================================================== -->
+  <section id="adminWorkspace" class="role-workspace" style="display:none;">
+    <div class="workspace-kpi-strip">
+      <div class="kpi-card">
+        <span class="kpi-label">TOTAL SUCCESSFUL LOGINS</span>
+        <strong class="kpi-value" id="admKpiTotalLogins">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">👮 OFFICER LOGINS</span>
+        <strong class="kpi-value" id="admKpiOfficerLogins" style="color:var(--ibm-blue-60);">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">🧑 CITIZEN LOGINS</span>
+        <strong class="kpi-value" id="admKpiCitizenLogins" style="color:var(--cds-support-success);">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">🟢 ACTIVE SESSIONS NOW</span>
+        <strong class="kpi-value" id="admKpiActiveSessions" style="color:var(--ibm-purple-60);">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">⛔ FAILED ATTEMPTS</span>
+        <strong class="kpi-value" id="admKpiFailed" style="color:var(--cds-support-error);">0</strong>
+      </div>
+    </div>
+
+    <!-- Admin Sub-View 1: Login Activity & Active Sessions -->
+    <div id="adminLoginAuditView" class="admin-grid">
+      <div class="card">
+        <div class="card-header">
+          <h2>🔐 Login Audit Trail (Officers, Citizens &amp; Admins)</h2>
+          <button class="btn-action" id="btnRefreshAdminLogins" style="padding:4px 10px; font-size:0.74rem;">🔄 Refresh</button>
+        </div>
+        <div class="card-body">
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">
+            <button class="prompt-chip adm-role-filter active" data-role="all" style="background:var(--ibm-blue-60); color:#fff;">All Roles</button>
+            <button class="prompt-chip adm-role-filter" data-role="officer">👮 Officers Only</button>
+            <button class="prompt-chip adm-role-filter" data-role="citizen">🧑 Citizens Only</button>
+            <button class="prompt-chip adm-role-filter" data-role="admin">🛡️ Admins Only</button>
+          </div>
+          <div style="overflow-x:auto; max-height:480px; overflow-y:auto;">
+            <table class="carbon-table">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Username</th>
+                  <th>Full Name</th>
+                  <th>Role Logged In</th>
+                  <th>Event</th>
+                  <th>IP</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody id="adminLoginLogsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>🟢 Currently Logged-In Sessions</h2>
+          <span class="header-sub">Live Token Control</span>
+        </div>
+        <div class="card-body">
+          <p style="font-size:0.78rem; color:var(--cds-text-secondary); margin-bottom:10px;">
+            Users currently authenticated in the system. Administrators can revoke any session immediately.
+          </p>
+          <div id="adminActiveSessionsList" style="max-height:480px; overflow-y:auto;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Admin Sub-View 2: RBAC Users & Roles Management -->
+    <div id="adminUsersView" style="display:none;">
+      <div class="card">
+        <div class="card-header">
+          <h2>👥 Registered User Accounts &amp; Role Provisioning</h2>
+          <span class="role-tag admin">ADMIN ONLY</span>
+        </div>
+        <div class="card-body">
+          <form id="adminPageCreateUserForm" style="background:var(--cds-layer-01); border:1px solid var(--cds-border-subtle); padding:14px; margin-bottom:16px;">
+            <div style="font-size:0.76rem; font-family:var(--font-mono); font-weight:600; margin-bottom:10px; text-transform:uppercase;">
+              + Provision New Officer / Citizen / Admin Account
+            </div>
+            <div class="form-row-2col" style="display:flex; gap:10px;">
+              <div class="form-group" style="flex:1;">
+                <label>Username</label>
+                <input type="text" id="admPageNewUser" class="form-control" placeholder="e.g. officer_mysuru" required>
+              </div>
+              <div class="form-group" style="flex:1;">
+                <label>Full Name</label>
+                <input type="text" id="admPageNewName" class="form-control" placeholder="e.g. Inspector Kavya" required>
+              </div>
+              <div class="form-group" style="flex:1;">
+                <label>Password</label>
+                <input type="password" id="admPageNewPass" class="form-control" placeholder="Min 6 chars" required>
+              </div>
+              <div class="form-group" style="flex:1;">
+                <label>Assigned Role</label>
+                <select id="admPageNewRole" class="form-control">
+                  <option value="officer">OFFICER (1930 Cyber Cell)</option>
+                  <option value="citizen">CITIZEN (Victim / Public)</option>
+                  <option value="admin">ADMIN (Full Access)</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="btn-action btn-primary" style="padding:9px 18px;">Create Account</button>
+            <div id="admPageFormMsg" style="font-size:0.78rem; margin-top:6px;"></div>
+          </form>
+
+          <div style="overflow-x:auto;">
+            <table class="carbon-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Username</th>
+                  <th>Full Name</th>
+                  <th>Assigned Role</th>
+                  <th>Account Status</th>
+                  <th>Created</th>
+                </tr>
+              </thead>
+              <tbody id="admPageUsersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <!-- Mobile Bottom Navigation Bar (IBM Carbon Phone UI) -->
   <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobile Navigation">
@@ -819,10 +1017,10 @@
   </div>
 
   <!-- Scripts -->
-  <script src="./static/js/api_fallback.js?v=5.0.0"></script>
-  <script src="./static/js/avatar.js?v=5.0.0"></script>
-  <script src="./static/js/speech.js?v=5.0.0"></script>
-  <script src="./static/js/dashboard.js?v=5.0.0"></script>
+  <script src="./static/js/api_fallback.js?v=5.1.0"></script>
+  <script src="./static/js/avatar.js?v=5.1.0"></script>
+  <script src="./static/js/speech.js?v=5.1.0"></script>
+  <script src="./static/js/dashboard.js?v=5.1.0"></script>
 </body>
 
 </html>

@@ -175,11 +175,30 @@ def test_all():
     print("Complaint ID:", cid)
     assert "FORMAL CYBERCRIME COMPLAINT DRAFT" in res.json()["formal_complaint_text"]
 
-    # Citizen cannot triage; Officer can triage status
+    # Citizen cannot triage or contact; Officer can triage status & contact victim
     assert client.patch(f"/api/complaints/{cid}/status", json={"status": "LIEN_INITIATED"}, headers=citizen_hdr).status_code == 403
+    assert client.post(f"/api/complaints/{cid}/contact", json={"channel": "Phone Call", "message_to_victim": "test"}, headers=citizen_hdr).status_code == 403
     triage_res = client.patch(f"/api/complaints/{cid}/status", json={"status": "LIEN_INITIATED"}, headers=officer_hdr)
     assert triage_res.status_code == 200
-    print("Officer Complaint Triage Verified:", triage_res.json())
+    contact_res = client.post(
+        f"/api/complaints/{cid}/contact",
+        json={"channel": "Phone Call", "message_to_victim": "Called victim Suresh; lien triggered on UTR890123456789."},
+        headers=officer_hdr,
+    )
+    assert contact_res.status_code == 200
+    assert len(contact_res.json()["contacts"]) >= 1
+    print("Officer Complaint Triage & Victim Contact Verified:", triage_res.json())
+
+    # Admin Login Audit Logs & Active Sessions (Officer & Citizen blocked 403)
+    assert client.get("/api/admin/login-logs", headers=citizen_hdr).status_code == 403
+    assert client.get("/api/admin/login-logs", headers=officer_hdr).status_code == 403
+    logs_res = client.get("/api/admin/login-logs", headers=admin_hdr)
+    assert logs_res.status_code == 200
+    logs_data = logs_res.json()
+    assert logs_data["summary"]["officer_logins"] >= 1
+    assert logs_data["summary"]["citizen_logins"] >= 1
+    assert len(logs_data["active_sessions"]) >= 3
+    print("Admin Login Audit Verified:", logs_data["summary"])
 
     # 7. Conversational Chatbot
     print("\n--- Testing Conversational Chatbot ---")
@@ -231,6 +250,9 @@ def test_all():
     assert res.status_code == 200, res.text
     assert "IBM" in res.text
     assert "loginOverlay" in res.text
+    assert "citizenWorkspace" in res.text
+    assert "officerWorkspace" in res.text
+    assert "adminWorkspace" in res.text
     assert "Helpline 1930" in res.text
     print("Dashboard & Login Portal served successfully!")
 

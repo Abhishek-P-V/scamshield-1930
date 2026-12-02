@@ -5,7 +5,7 @@ Multilingual Cybersecurity Assistant: Scam Message Detection & Cyber Incident Gu
 import os
 import json
 from typing import Optional, List, Dict, Any
-from fastapi import FastAPI, HTTPException, Query, UploadFile, File, Depends
+from fastapi import FastAPI, HTTPException, Query, UploadFile, File, Depends, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -19,7 +19,9 @@ sys.path.append(str(BASE_DIR))
 from src.db import (
     init_db, get_recent_scans, get_recent_complaints, get_complaint_by_id,
     get_system_metrics, list_users, create_user, update_user_status,
-    update_user_role, update_complaint_status
+    update_user_role, update_complaint_status,
+    get_login_logs, get_active_sessions, revoke_session_by_id,
+    get_login_summary_stats, log_victim_contact, get_victim_contacts
 )
 from src.auth import (
     authenticate_user, register_citizen_account, get_current_user,
@@ -112,6 +114,10 @@ class AdminUpdateUserRequest(BaseModel):
 class ComplaintStatusRequest(BaseModel):
     status: str = Field(..., example="LIEN_INITIATED")
 
+class VictimContactRequest(BaseModel):
+    channel: str = Field(default="Phone Call", example="Phone Call")
+    message_to_victim: str = Field(..., example="Called victim on registered mobile; banking lien initiated on UTR.")
+
 # =============================================================================
 # Dashboard & Status Endpoints
 # =============================================================================
@@ -148,21 +154,42 @@ def system_status():
 # =============================================================================
 
 @app.post("/api/auth/login", tags=["Auth & RBAC"])
-def auth_login(req: LoginRequest):
-    return authenticate_user(req.username, req.password)
+def auth_login(req: LoginRequest, request: Request):
+    client_ip = request.client.host if request.client else "127.0.0.1"
+    return authenticate_user(req.username, req.password, ip_address=client_ip)
 
 @app.post("/api/auth/register", tags=["Auth & RBAC"])
-def auth_register(req: RegisterRequest):
-    return register_citizen_account(req.username, req.password, req.full_name)
+def auth_register(req: RegisterRequest, request: Request):
+    client_ip = request.client.host if request.client else "127.0.0.1"
+    return register_citizen_account(req.username, req.password, req.full_name, ip_address=client_ip)
 
 @app.get("/api/auth/me", tags=["Auth & RBAC"])
 def auth_me(user: Dict[str, Any] = Depends(get_current_user)):
     return {"user": {k: v for k, v in user.items() if k != "token"}}
 
 @app.post("/api/auth/logout", tags=["Auth & RBAC"])
-def auth_logout(user: Dict[str, Any] = Depends(get_current_user)):
-    logout_session(user["token"])
+def auth_logout(request: Request, user: Dict[str, Any] = Depends(get_current_user)):
+    client_ip = request.client.host if request.client else "127.0.0.1"
+    logout_session(user, ip_address=client_ip)
     return {"status": "logged_out"}
+
+@app.get("/api/admin/login-logs", tags=["Admin RBAC"])
+def admin_login_logs(
+    role: Optional[str] = Query(default=None),
+    limit: int = Query(default=60, ge=1, le=200),
+    user: Dict[str, Any] = Depends(require_roles("admin")),
+):
+    return {
+        "logs": get_login_logs(role_filter=role, limit=limit),
+        "summary": get_login_summary_stats(),
+        "active_sessions": get_active_sessions(),
+    }
+
+@app.delete("/api/admin/sessions/{session_id}", tags=["Admin RBAC"])
+def admin_revoke_session(session_id: int, user: Dict[str, Any] = Depends(require_roles("admin"))):
+    if not revoke_session_by_id(session_id):
+        raise HTTPException(status_code=404, detail="Session not found.")
+    return {"status": "revoked", "session_id": session_id}
 
 @app.get("/api/admin/users", tags=["Admin RBAC"])
 def admin_get_users(user: Dict[str, Any] = Depends(require_roles("admin"))):
@@ -277,6 +304,35 @@ def triage_complaint_status(complaint_id: int, req: ComplaintStatusRequest, user
         return {"status": "updated", "complaint_id": complaint_id, "new_status": req.status.upper()}
     except ValueError as err:
         raise HTTPException(status_code=400, detail=str(err))
+
+@app.get("/api/complaints/{complaint_id}/contacts", tags=["Incident Helper"])
+def complaint_contacts(complaint_id: int, user: Dict[str, Any] = Depends(require_roles("officer", "admin"))):
+    if not get_complaint_by_id(complaint_id):
+        raise HTTPException(status_code=404, detail="Complaint record not found.")
+    return {"contacts": get_victim_contacts(complaint_id=complaint_id)}
+
+@app.post("/api/complaints/{complaint_id}/contact", tags=["Incident Helper"])
+def contact_victim(complaint_id: int, req: VictimContactRequest, user: Dict[str, Any] = Depends(require_roles("officer", "admin"))):
+    comp = get_complaint_by_id(complaint_id)
+    if not comp:
+        raise HTTPException(status_code=404, detail="Complaint record not found.")
+    msg = (req.message_to_victim or "").strip()
+    if not msg:
+        raise HTTPException(status_code=400, detail="Contact message cannot be empty.")
+    cid = log_victim_contact(
+        complaint_id=complaint_id,
+        officer_username=user["username"],
+        officer_name=user["full_name"],
+        channel=req.channel or "Phone Call",
+        message_to_victim=msg,
+    )
+    return {
+        "status": "contact_logged",
+        "contact_id": cid,
+        "complaint_id": complaint_id,
+        "victim_phone": comp["complainant_phone"],
+        "contacts": get_victim_contacts(complaint_id=complaint_id),
+    }
 
 # Legacy compatibility stub to prevent 404 noise from unrefreshed browser tabs
 @app.get("/api/traffic/history")
