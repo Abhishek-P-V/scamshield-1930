@@ -5,13 +5,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
-  <title>IBM Security | Multilingual Cybersecurity Assistant & Scam Detector</title>
+  <title>ScamShield 1930 | Multilingual Cyber Assistant</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap"
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="./static/css/style.css?v=5.2.0">
+  <link rel="stylesheet" href="./static/css/style.css?v=6.0.0">
   <link rel="icon"
     href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛡️</text></svg>">
 </head>
@@ -24,25 +24,23 @@
   <div id="loginOverlay" class="login-overlay">
     <div class="login-shell-bar">
       <div class="logo-group">
-        <div class="ibm-lead-logo">IBM <span class="ibm-tag">Security</span></div>
-        <div class="header-divider"></div>
-        <span style="font-size:0.82rem; font-weight:600; color:var(--cds-text-primary);">ScamShield 1930 &bull; Role-Based Access Portal</span>
+        <div class="ibm-lead-logo">🛡️ ScamShield <span class="ibm-tag">1930</span></div>
       </div>
-      <span class="badge badge-normal" style="font-size:0.7rem;">CARBON RBAC GATE</span>
+      <span style="font-size:0.78rem; color:var(--cds-text-helper);">English &bull; ಕನ್ನಡ &bull; മലയാളം</span>
     </div>
 
     <div class="login-container">
       <div class="login-card">
         <!-- Left Column: Access Roles & Quick Demo -->
         <div class="login-info-pane">
-          <div style="font-size:0.72rem; font-family:var(--font-mono); color:var(--ibm-blue-60); text-transform:uppercase; letter-spacing:0.8px; margin-bottom:6px;">
-            Multilingual Cyber Defense Workbench
+          <div style="font-size:0.74rem; color:var(--ibm-blue-60); font-weight:600; margin-bottom:6px;">
+            Cyber Safety &amp; Helpline 1930
           </div>
-          <h2 style="font-size:1.35rem; font-weight:600; color:var(--cds-text-primary); margin-bottom:10px; line-height:1.25;">
-            Sign in with Role-Based Access Control
+          <h2 style="font-size:1.3rem; font-weight:600; color:var(--cds-text-primary); margin-bottom:8px; line-height:1.3;">
+            Sign in to continue
           </h2>
           <p style="font-size:0.82rem; color:var(--cds-text-secondary); margin-bottom:16px; line-height:1.5;">
-            Access is scoped by cybersecurity role across English, Kannada (ಕನ್ನಡ), and Malayalam (മലയാളം).
+            Choose a role preset below or sign in with your account.
           </p>
 
           <div style="font-size:0.72rem; font-family:var(--font-mono); color:var(--cds-text-helper); text-transform:uppercase; margin-bottom:8px;">
@@ -129,46 +127,46 @@
     </div>
   </div>
 
-  <!-- IBM Shell Header (Light Theme) -->
+  <!-- Minimal Header -->
   <header>
     <div class="logo-group">
       <div class="ibm-lead-logo">
-        IBM <span class="ibm-tag">Security</span>
+        🛡️ ScamShield <span class="ibm-tag">1930</span>
       </div>
       <div class="header-divider"></div>
       <div class="header-title">
-        <h1>Multilingual Cybersecurity Assistant with Scam Detection & Incident Guidance</h1>
-        <span>Carbon Light &bull; TF-IDF NLP &bull; Helpline 1930 &bull; English &bull; ಕನ್ನಡ &bull; മലയാളം</span>
+        <h1>Cyber Safety Assistant</h1>
+        <span>English &bull; ಕನ್ನಡ &bull; മലയാളം</span>
       </div>
     </div>
 
     <div class="top-metrics">
       <div class="metric-pill">
         <span class="status-dot active-stream"></span>
-        <span>Helpline: <strong>1930 ACTIVE</strong></span>
+        <span>Helpline <strong>1930</strong></span>
       </div>
-      <div class="metric-pill metric-hide-mobile">
-        <span>Scams Flagged: <strong id="metricTotalScams" style="color:var(--cds-support-error);">0</strong></span>
+      <div class="metric-pill metric-hide-mobile" style="display:none;">
+        <span>Scams: <strong id="metricTotalScams">0</strong></span>
       </div>
-      <div class="metric-pill metric-hide-mobile">
-        <span>Complaints Drafted: <strong id="metricTotalComplaints" style="color:var(--ibm-blue-60);">0</strong></span>
+      <div class="metric-pill metric-hide-mobile" style="display:none;">
+        <span>Reports: <strong id="metricTotalComplaints">0</strong></span>
       </div>
-      <div class="metric-pill" id="userRolePill" style="display:none; background:#edf5ff; border-color:#c9deff;">
+      <div class="metric-pill" id="userRolePill" style="display:none; background:#eff6ff; border-color:#bfdbfe;">
         <span id="userRoleBadge" style="font-weight:600; color:var(--ibm-blue-60);">CITIZEN</span>
       </div>
       <button class="btn-action" id="btnTogglePhoneView" title="Switch between Desktop and Phone Layout"
-        style="padding:6px 10px; font-size:0.76rem;">
+        style="padding:5px 10px; font-size:0.76rem;">
         📱 Phone UI
       </button>
-      <button class="btn-action" id="btnOpenAdminModal" style="display:none; padding:6px 10px; font-size:0.76rem;">
-        ⚙️ <span class="btn-label-desktop">Admin RBAC</span><span class="btn-label-mobile">RBAC</span>
+      <button class="btn-action" id="btnOpenAdminModal" style="display:none; padding:5px 10px; font-size:0.76rem;">
+        ⚙️ <span class="btn-label-desktop">Users</span><span class="btn-label-mobile">Users</span>
       </button>
       <button class="btn-action" id="btnShowMetricsModal"
-        style="display:none; background:var(--ibm-blue-60); color:#fff; border-color:var(--ibm-blue-60);">
-        📊 <span class="btn-label-desktop">Model Benchmarks</span><span class="btn-label-mobile">Stats</span>
+        style="display:none; padding:5px 10px; font-size:0.76rem;">
+        📊 <span class="btn-label-desktop">Accuracy</span><span class="btn-label-mobile">Stats</span>
       </button>
-      <button class="btn-action" id="btnLogout" title="Sign Out" style="display:none; padding:6px 10px; font-size:0.76rem; color:var(--cds-support-error); border-color:#ffccd0;">
-        🚪 <span class="btn-label-desktop">Sign Out</span>
+      <button class="btn-action" id="btnLogout" title="Sign Out" style="display:none; padding:5px 10px; font-size:0.76rem; color:var(--cds-support-error); border-color:#fecaca;">
+        Sign Out
       </button>
     </div>
   </header>
@@ -207,23 +205,23 @@
     <!-- Column 1: Multilingual Conversational Voice Assistant -->
     <section class="card" id="colVoice">
       <div class="card-header">
-        <h2>🎙️ AI Cyber Voice Analyst</h2>
-        <span class="header-sub">Gemini 2.5 &bull; WebSpeech API</span>
+        <h2>Voice &amp; Chat Assistant</h2>
+        <span class="header-sub">EN &bull; KN &bull; ML</span>
       </div>
       <div class="card-body">
 
-        <!-- IBM Watson Holographic Avatar Sphere (Light Mode) -->
+        <!-- Calm Status Orb -->
         <div class="avatar-container">
           <div class="avatar-ring r1"></div>
           <div class="avatar-ring r2"></div>
           <div class="avatar-sphere normal" id="avatarSphere">
-            <svg style="width: 44px; height: 44px; color: #ffffff;" fill="none" stroke="currentColor"
+            <svg style="width: 28px; height: 28px; color: #ffffff;" fill="none" stroke="currentColor"
               viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 10V3L4 14h7v7l9-11h-7z">
               </path>
             </svg>
           </div>
-          <div class="avatar-status-label" id="avatarStatusLabel">SYSTEM ACTIVE • SECURE</div>
+          <div class="avatar-status-label" id="avatarStatusLabel">Ready</div>
         </div>
 
         <!-- Voice & Language Controls -->
@@ -1018,10 +1016,10 @@
   </div>
 
   <!-- Scripts -->
-  <script src="./static/js/api_fallback.js?v=5.2.0"></script>
-  <script src="./static/js/avatar.js?v=5.2.0"></script>
-  <script src="./static/js/speech.js?v=5.2.0"></script>
-  <script src="./static/js/dashboard.js?v=5.2.0"></script>
+  <script src="./static/js/api_fallback.js?v=6.0.0"></script>
+  <script src="./static/js/avatar.js?v=6.0.0"></script>
+  <script src="./static/js/speech.js?v=6.0.0"></script>
+  <script src="./static/js/dashboard.js?v=6.0.0"></script>
 </body>
 
 </html>

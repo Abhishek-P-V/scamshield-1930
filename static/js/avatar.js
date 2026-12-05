@@ -12,19 +12,19 @@ class AIAvatar {
 
     this.statusMessages = {
       en: {
-        normal: "Security Core Online • Standing By",
-        analyzing: "Analyzing Threat Vector...",
-        critical: "CRITICAL: Malicious Threat Detected!"
+        normal: "Ready • Listening or Ask Anything",
+        analyzing: "Checking...",
+        critical: "Alert: Threat Detected"
       },
       kn: {
-        normal: "ಭದ್ರತಾ ವ್ಯವಸ್ಥೆ ಸಕ್ರಿಯವಾಗಿದೆ • ಸನ್ನದ್ಧವಾಗಿದೆ",
-        analyzing: "ಬೆದರಿಕೆ ಮಾದರಿ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...",
-        critical: "ತೀವ್ರ ಎಚ್ಚರಿಕೆ: ಅಪಾಯಕಾರಿ ವಂಚನೆ ಪತ್ತೆಯಾಗಿದೆ!"
+        normal: "ಸಿದ್ಧವಾಗಿದೆ • ಪ್ರಶ್ನೆ ಕೇಳಿ",
+        analyzing: "ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...",
+        critical: "ಎಚ್ಚರಿಕೆ: ವಂಚನೆ ಪತ್ತೆಯಾಗಿದೆ"
       },
       ml: {
-        normal: "സുരക്ഷാ സംവിധാനം സജീവം • തയ്യാറാണ്",
-        analyzing: "ഭീഷണി വിശകലനം ചെയ്യുന്നു...",
-        critical: "മുന്നറിയിപ്പ്: ഉയർന്ന അപകടസാധ്യതയുള്ള തട്ടിപ്പ്!"
+        normal: "തയ്യാറാണ് • ചോദിക്കാം",
+        analyzing: "പരിശോധിക്കുന്നു...",
+        critical: "മുന്നറിയിപ്പ്: തട്ടിപ്പ് കണ്ടെത്തി"
       }
     };
   }
@@ -37,25 +37,20 @@ class AIAvatar {
 
     if (this.label) {
       this.label.innerText = msg;
+      this.label.style.color =
+        state === 'critical' ? 'var(--cds-support-error)' :
+        state === 'analyzing' ? 'var(--ibm-blue-60)' : 'var(--cds-support-success)';
     }
 
     if (!this.sphere) return;
 
-    // Reset all animation/state classes
-    this.sphere.classList.remove('watson-analyzing', 'watson-critical', 'watson-normal');
-
+    this.sphere.classList.remove('normal', 'analyzing', 'critical');
     if (state === 'critical') {
-      this.sphere.classList.add('watson-critical');
-      this.sphere.style.borderColor = 'var(--cds-support-error, #da1e28)';
-      this.sphere.style.boxShadow = '0 0 24px rgba(218, 30, 40, 0.4)';
+      this.sphere.classList.add('critical');
     } else if (state === 'analyzing') {
-      this.sphere.classList.add('watson-analyzing');
-      this.sphere.style.borderColor = 'var(--ibm-blue-60, #0f62fe)';
-      this.sphere.style.boxShadow = '0 0 20px rgba(15, 98, 254, 0.35)';
+      this.sphere.classList.add('analyzing');
     } else {
-      this.sphere.classList.add('watson-normal');
-      this.sphere.style.borderColor = 'var(--cds-support-success, #24a148)';
-      this.sphere.style.boxShadow = '0 0 16px rgba(36, 161, 72, 0.25)';
+      this.sphere.classList.add('normal');
     }
   }
 }

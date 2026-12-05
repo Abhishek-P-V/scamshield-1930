@@ -248,16 +248,16 @@ def test_all():
     print("\n--- Testing Dashboard & Login HTML Serving ---")
     res = client.get("/")
     assert res.status_code == 200, res.text
-    assert "IBM" in res.text
+    assert "ScamShield" in res.text
     assert "loginOverlay" in res.text
     assert "citizenWorkspace" in res.text
     assert "officerWorkspace" in res.text
     assert "adminWorkspace" in res.text
-    assert "Helpline 1930" in res.text
+    assert "1930" in res.text
     print("Dashboard & Login Portal served successfully!")
 
     print("\n========================================================")
-    print("  ALL MODULES + RBAC VERIFIED (IBM LIGHT THEME)!        ")
+    print("  ALL MODULES + RBAC VERIFIED (MINIMAL LIGHT THEME)!    ")
     print("========================================================")
 
 
