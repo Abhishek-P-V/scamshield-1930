@@ -8,3 +8,13 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.0
+      - key: DATABASE_URL
+        fromDatabase:
+          name: scamshield-db
+          property: connectionString
+
+databases:
+  - name: scamshield-db
+    plan: free
+    databaseName: scamshield
+    user: scamshield_user

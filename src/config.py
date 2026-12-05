@@ -1,11 +1,20 @@
 import os
 from pathlib import Path
 
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
 # Base Directory Paths
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
 MODELS_DIR = BASE_DIR / "models"
 DB_PATH = BASE_DIR / "cyber_assistant.db"
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
 
 DATASET_CSV_PATH = DATA_DIR / "scam_dataset.csv"
 MODEL_PKL_PATH = MODELS_DIR / "scam_classifier.pkl"
